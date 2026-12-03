@@ -69,10 +69,10 @@ function Nav() {
           Orbito
         </a>
         <div className="links">
-          <a className="hide" href="#attendance">Attendance</a>
-          <a className="hide" href="#calendar">Calendar</a>
-          <a className="hide" href="#campus">Campus</a>
-          <a className="btn primary sm" href="#cta">Request access</a>
+          <a className="hide space-grotesk-regular" href="#attendance">Attendance</a>
+          <a className="hide space-grotesk-regular" href="#calendar">Calendar</a>
+          <a className="hide space-grotesk-regular" href="#campus">Campus</a>
+          <a className="btn primary sm space-grotesk-regular" href="#cta">Login</a>
         </div>
       </div>
     </nav>
@@ -112,7 +112,7 @@ function Hero() {
       <div className="stage" ref={stage} data-step="0">
         <div className="hero" ref={hero}>
           <h1>Every Club, Simplified</h1>
-          <p>Orbito gives your university one place to track attendance, schedule events and keep every club on time.</p>
+          <p className='space-grotesk-regular'>Orbito gives your university one place to track attendance, schedule events and keep every club on time.</p>
           <div className="cta-row">
             <a className="btn primary" href="#cta">Request access</a>
             <a className="btn ghost" href="#attendance">See how it works</a>
@@ -138,9 +138,9 @@ function Hero() {
         </div>
 
         <div className="caps">
-          <div className="cap cap1"><h2>Your university is the sun.</h2><p>Everything on campus is organised around it.</p></div>
-          <div className="cap cap2"><h2>Each club is a planet.</h2><p>Every club gets its own orbit, its own members and its own schedule.</p></div>
-          <div className="cap cap3"><h2>Run all of it from one place.</h2><p>Attendance, calendars and members stay in sync across the whole campus.</p></div>
+          <div className="cap cap1"><h2>Your university is the sun.</h2><p className='space-grotesk-regular'>Everything on campus is organised around it.</p></div>
+          <div className="cap cap2"><h2>Each club is a planet.</h2><p className='space-grotesk-regular'>Every club gets its own orbit, its own members and its own schedule.</p></div>
+          <div className="cap cap3"><h2>Run all of it from one place.</h2><p className='space-grotesk-regular'>Attendance, calendars and members stay in sync across the whole campus.</p></div>
         </div>
       </div>
     </section>
@@ -181,7 +181,7 @@ function Attendance() {
       <div className="feat">
         <div className="copy">
           <h2 className="t">Take attendance in seconds.</h2>
-          <p>Open a meeting, check members in and see who showed up. Club leaders get a record they can trust, and the university gets numbers it can report.</p>
+          <p className='space-grotesk-regular'>Open a meeting, check members in and see who showed up. Club leaders get a record they can trust, and the university gets numbers it can report.</p>
         </div>
         <Tilt dir={1} className="circles">
           <div className="big">
@@ -252,7 +252,7 @@ function Calendar() {
       <div className="feat flip">
         <div className="copy">
           <h2 className="t">One calendar for every club.</h2>
-          <p>Schedule meetings and events once. Members see them in their own calendar, and rooms never get booked twice.</p>
+          <p className='space-grotesk-regular'>Schedule meetings and events once. Members see them in their own calendar, and rooms never get booked twice.</p>
         </div>
         <Tilt dir={-1}>
           <div className="ph"><b>November 2026</b></div>
@@ -289,7 +289,7 @@ function Campus() {
       <div className="feat">
         <div className="copy">
           <h2 className="t">See the whole campus at a glance.</h2>
-          <p>Staff can compare activity across clubs, find the ones that need support and keep one up-to-date view of student life.</p>
+          <p className='space-grotesk-regular'>Staff can compare activity across clubs, find the ones that need support and keep an up to date view of student life.</p>
         </div>
         <Tilt dir={1} className="dark">
           <div className="ph"><b>Campus overview</b><span>Last 30 days</span></div>
@@ -311,7 +311,7 @@ function Campus() {
               <em>{pct}%</em>
             </div>
           ))}
-          <p className="note">Hiking and Chess are below 50% this month. Staff can check in with their leaders.</p>
+          <p className="note space-grotesk-regular">Hiking and Chess are below 50% this month. Staff can check in with their leaders.</p>
         </Tilt>
       </div>
     </section>
@@ -337,7 +337,7 @@ function Roles() {
               <circle cx="46" cy="20" r="5" fill="#1B91CE" />
             </Glyph>
             <h3>Members</h3>
-            <p>Join clubs, see every meeting in one calendar and keep a record of the events you attended.</p>
+            <p className='space-grotesk-regular'>Join clubs, see every meeting in one calendar and keep a record of the events you attended.</p>
           </div>
           <div>
             <Glyph>
@@ -347,7 +347,7 @@ function Roles() {
               <circle cx="17" cy="37" r="3.5" fill="#103750" />
             </Glyph>
             <h3>Club leaders</h3>
-            <p>Create meetings, take attendance and keep your member list current without a single spreadsheet.</p>
+            <p className='space-grotesk-regular'>Create meetings, take attendance and keep your member list current without a single spreadsheet.</p>
           </div>
           <div>
             <Glyph>
@@ -358,7 +358,7 @@ function Roles() {
               <circle cx="19" cy="12.5" r="2.5" fill="#1B91CE" />
             </Glyph>
             <h3>University staff</h3>
-            <p>See participation across every club and report on student life without chasing leaders for numbers.</p>
+            <p className='space-grotesk-regular'>See participation across every club and report on student life without chasing leaders for numbers.</p>
           </div>
         </div>
       </div>
@@ -381,7 +381,7 @@ function Cta() {
     <section className="end" id="cta" ref={end}>
       <div className="end-in">
         <h2>Bring your campus into orbit.</h2>
-        <p>Orbito is in early development. Request access to follow along as we build it.</p>
+        <p className='space-grotesk-regular'>Orbito is in early development. Request access to follow along as we build it.</p>
         <div className="cta-row">
           <a className="btn primary" href="#top">Request access</a>
           <a className="btn ghost" href="#top">Back to the top</a>
@@ -398,7 +398,7 @@ function Footer() {
       <div className="foot">
         <div className="fbrand">
           <a href="#top" className="brand"><Logo />Orbito</a>
-          <p>Student life, organised around your campus.</p>
+          <p className='space-grotesk-regular'>Student life, organised around your campus.</p>
         </div>
         <div className="fcol"><b>Product</b><a href="#attendance">Attendance</a><a href="#calendar">Calendar</a><a href="#campus">Campus overview</a></div>
         <div className="fcol"><b>Company</b><a href="#roles">Who it is for</a><a href="#cta">Contact</a></div>
