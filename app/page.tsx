@@ -248,9 +248,20 @@ const EVENTS: Record<number, [string, string][]> = {
 const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
 function Calendar() {
-  const today = new Date();
+  const [today, setToday] = useState<Date | null>(null);
 
-  const currentMonthName = today.toLocaleString('default', { month: 'long' });
+  useEffect(() => {
+    setToday(new Date());
+  }, []);
+  if (!today) {
+    return <div>Loading calendar...</div>;
+  }
+
+  const currentMonthName = today.toLocaleString('default', {
+    month: 'long',
+  });
+
+  const currentYear = today.getFullYear();
   return (
     <section className="band band-teal" id="calendar">
       <div className="feat flip">
