@@ -72,7 +72,8 @@ function Nav() {
           <a className="hide space-grotesk-regular" href="#attendance">Attendance</a>
           <a className="hide space-grotesk-regular" href="#calendar">Calendar</a>
           <a className="hide space-grotesk-regular" href="#campus">Campus</a>
-          <a className="btn primary sm space-grotesk-regular" href="#cta">Login</a>
+          <a className="btn primary sm space-grotesk-regular" href="/login">Login</a>
+          <a className="btn border-width-5 sm space-grotesk-regular sign" href="/signup">Sign up</a>
         </div>
       </div>
     </nav>
@@ -114,8 +115,8 @@ function Hero() {
           <h1>Every Club, Simplified</h1>
           <p className='space-grotesk-regular'>Orbito gives your university one place to track attendance, schedule events and keep every club on time.</p>
           <div className="cta-row">
-            <a className="btn primary" href="#cta">Request access</a>
-            <a className="btn ghost" href="#attendance">See how it works</a>
+            <a className="btn primary space-grotesk-regular" href="/signup">Create an Account</a>
+            <a className="btn ghost space-grotesk-regular" href="#attendance">See how it works</a>
           </div>
         </div>
 
@@ -156,7 +157,7 @@ const BASE_CHECKED_IN = 16;
 
 const INITIAL_MEMBERS: Member[] = [
   { name: 'Amara Okafor', ini: 'AO', status: 'Present', time: '6:02 PM' },
-  { name: 'Daniel Chen', ini: 'DC', status: 'Present', time: '6:03 PM' },
+  { name: 'John Doe', ini: 'JD', status: 'Present', time: '6:03 PM' },
   { name: 'Priya Nair', ini: 'PN', status: 'Late', time: '6:19 PM' },
   { name: 'Lucas Moreau', ini: 'LM', status: 'Absent', time: '' },
   { name: 'Sofia Reyes', ini: 'SR', status: 'Present', time: '5:58 PM' },
@@ -247,15 +248,18 @@ const EVENTS: Record<number, [string, string][]> = {
 const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
 function Calendar() {
+  const today = new Date();
+
+  const currentMonthName = today.toLocaleString('default', { month: 'long' });
   return (
     <section className="band band-teal" id="calendar">
       <div className="feat flip">
         <div className="copy">
           <h2 className="t">One calendar for every club.</h2>
-          <p className='space-grotesk-regular'>Schedule meetings and events once. Members see them in their own calendar, and rooms never get booked twice.</p>
+          <p className='space-grotesk-regular'>Schedule meetings and events once. Members see them in their own calendar, and rooms never get booked twice, leading to an efficient club life. Both for students and staff advisors.</p>
         </div>
         <Tilt dir={-1}>
-          <div className="ph"><b>November 2026</b></div>
+          <div className="ph"><b>{currentMonthName} {today.getFullYear()}</b></div>
           <div className="cal">
             {WEEKDAYS.map((d) => (
               <span className="d" key={d}>{d}</span>
@@ -357,7 +361,7 @@ function Roles() {
               <circle cx="46" cy="28" r="3.5" fill="#1B91CE" />
               <circle cx="19" cy="12.5" r="2.5" fill="#1B91CE" />
             </Glyph>
-            <h3>University staff</h3>
+            <h3>Club Advisors and Staff</h3>
             <p className='space-grotesk-regular'>See participation across every club and report on student life without chasing leaders for numbers.</p>
           </div>
         </div>
@@ -381,10 +385,10 @@ function Cta() {
     <section className="end" id="cta" ref={end}>
       <div className="end-in">
         <h2>Bring your campus into orbit.</h2>
-        <p className='space-grotesk-regular'>Orbito is in early development. Request access to follow along as we build it.</p>
+        <p className='space-grotesk-regular'>Orbito is in early development meaning that not all features are active yet. If you are interested, please sign up below!</p>
         <div className="cta-row">
-          <a className="btn primary" href="#top">Request access</a>
-          <a className="btn ghost" href="#top">Back to the top</a>
+          <a className="btn primary space-grotesk-regular" href="/signup">Create an Account</a>
+          <a className="btn ghost space-grotesk-regular" href="#top">Back to the top</a>
         </div>
       </div>
       <div className="horizon" ref={hz} aria-hidden="true" />

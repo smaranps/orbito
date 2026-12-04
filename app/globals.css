@@ -3,6 +3,7 @@
 @import url('https://fonts.googleapis.com/css2?family=Martel:wght@200;300;400;600;700;800;900&display=swap');
 @import url('https://fonts.googleapis.com/css2?family=Merriweather:ital,opsz,wght@0,18..144,300..900;1,18..144,300..900&display=swap');
 @import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300..700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Electrolize&display=swap');
 :root {
     --navy: #103750;
     --blue: #1B91CE;
@@ -32,10 +33,13 @@ body {
     margin: 0;
     background: var(--canvas);
     color: var(--navy);
-    font-family: "WDXL Lubrifont TC", sans-serif;
     line-height: 1.5;
     -webkit-font-smoothing: antialiased;
     overflow-x: clip;
+    font-family: "Space Grotesk", sans-serif;
+  font-optical-sizing: auto;
+  font-weight: 500;
+  font-style: normal;
 }
 
 a {
@@ -81,6 +85,18 @@ a {
 
 .btn.ghost:hover {
     border-color: var(--ivory);
+}
+
+.btn.sign {
+  background: transparent;
+  border-color: var(--blue);
+  border-width: 2px;
+  padding: 10px;
+  color: var(--canvas);
+}
+
+.btn.sign:hover {
+  border-color: #1783BB;
 }
 
 .btn.sm {
@@ -199,10 +215,17 @@ h1 {
     max-width: 11ch;
     margin: 0 auto;
     font-size: clamp(46px, 8vw, 104px);
-    font-weight: 600;
     line-height: 1;
     letter-spacing: -.04em;
-    font-family: 'Anta', sans-serif;
+    font-family: "Electrolize", sans-serif;
+  font-weight: bolder;
+  font-style: normal;
+}
+
+h2{
+  font-family: "Electrolize", sans-serif;
+  font-weight: bolder;
+  font-style: normal;
 }
 
 .hero p {
