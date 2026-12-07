@@ -48,13 +48,13 @@ export default function AuthShell({ title, subtitle, footer, children }: Props) 
             <circle cx="84" cy="-71" r="9" fill="#1B91CE" />
             <circle cx="-147" cy="85" r="13" fill="#477876" />
             <circle cx="199" cy="115" r="10" fill="#E9EBCB" />
-            <circle cx="-183" cy="-218" r="15" fill="#F5F7F3" />
+            <circle cx="-233" cy="-168" r="15" fill="#F5F7F3" />
           </g>
         </svg>
 
         <div className="auth-art-copy">
           <h2>Every club, simplified.</h2>
-          <p className="space-grotesk-regular">Attendance, events and members for your whole campus, in one place.</p>
+          <p className="space-grotesk-regular">Attendance, events and members for your campus, in one place.</p>
         </div>
       </aside>
 

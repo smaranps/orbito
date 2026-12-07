@@ -113,7 +113,7 @@ function Hero() {
       <div className="stage" ref={stage} data-step="0">
         <div className="hero" ref={hero}>
           <h1>Every Club, Simplified</h1>
-          <p className='space-grotesk-regular'>Orbito gives your university one place to track attendance, schedule events and keep every club on time.</p>
+          <p className='space-grotesk-regular'>Orbito gives your school one place to track attendance, schedule events and keep every club on time.</p>
           <div className="cta-row">
             <a className="btn primary space-grotesk-regular" href="/signup">Create an Account</a>
             <a className="btn ghost space-grotesk-regular" href="#attendance">See how it works</a>
@@ -135,11 +135,11 @@ function Hero() {
             );
           })}
           <div className="sun" />
-          <div className="sunname">University</div>
+          <div className="sunname">Your School</div>
         </div>
 
         <div className="caps">
-          <div className="cap cap1"><h2>Your university is the sun.</h2><p className='space-grotesk-regular'>Everything on campus is organised around it.</p></div>
+          <div className="cap cap1"><h2>Your school is the sun.</h2><p className='space-grotesk-regular'>Everything on campus is organised around it.</p></div>
           <div className="cap cap2"><h2>Each club is a planet.</h2><p className='space-grotesk-regular'>Every club gets its own orbit, its own members and its own schedule.</p></div>
           <div className="cap cap3"><h2>Run all of it from one place.</h2><p className='space-grotesk-regular'>Attendance, calendars and members stay in sync across the whole campus.</p></div>
         </div>
@@ -182,7 +182,7 @@ function Attendance() {
       <div className="feat">
         <div className="copy">
           <h2 className="t">Take attendance in seconds.</h2>
-          <p className='space-grotesk-regular'>Open a meeting, check members in and see who showed up. Club leaders get a record they can trust, and the university gets numbers it can report.</p>
+          <p className='space-grotesk-regular'>Open a meeting, check members in and see who showed up. Club leaders get a record they can trust, and the school gets numbers it can report.</p>
         </div>
         <Tilt dir={1} className="circles">
           <div className="big">
@@ -308,6 +308,8 @@ function Campus() {
         </div>
         <Tilt dir={1} className="dark">
           <div className="ph"><b>Campus overview</b><span>Last 30 days</span></div>
+          <p className="note space-grotesk-regular">Hiking and Chess are below 50% this month. Staff can check in with their leaders.</p>
+          <br/>
           <div className="sum">
             <div><b>24</b><span>Clubs</span></div>
             <div><b>1,840</b><span>Members</span></div>
@@ -326,8 +328,7 @@ function Campus() {
               <em>{pct}%</em>
             </div>
           ))}
-          <p className="note space-grotesk-regular">Hiking and Chess are below 50% this month. Staff can check in with their leaders.</p>
-        </Tilt>
+                 </Tilt>
       </div>
     </section>
   );
@@ -409,7 +410,7 @@ function Cta() {
 
 function Footer() {
   return (
-    <footer className="footer">
+    <footer className="footer space-grotesk-regular">
       <div className="foot">
         <div className="fbrand">
           <a href="#top" className="brand"><Logo />Orbito</a>
@@ -419,7 +420,7 @@ function Footer() {
         <div className="fcol"><b>Company</b><a href="#roles">Who it is for</a><a href="#cta">Contact</a></div>
         <div className="fcol"><b>Legal</b><a href="#top">Privacy</a><a href="#top">Terms</a></div>
       </div>
-      <div className="fbase"><span>© 2026 Orbito. All rights reserved.</span><span>Made for university clubs.</span></div>
+      <div className="fbase"><span>© 2026 Orbito. All rights reserved.</span><span>Made for school clubs.</span></div>
     </footer>
   );
 }

@@ -60,14 +60,21 @@ export function PasswordField({ id, label, aside, ...input }: FieldProps) {
 
 const ROLES = ['Member', 'Club leader', 'Staff'];
 
-export function RoleSelect() {
+export function RoleSelect({ value, onChange }: { value: string; onChange: (value: string) => void }) {
+  const [role, setRole] = useState(ROLES[0]);
   return (
     <fieldset className="a-field a-roles">
       <legend className="space-grotesk-regular">I am a</legend>
       <div className="a-seg">
-        {ROLES.map((r, i) => (
+        {ROLES.map((r) => (
           <label key={r}>
-            <input type="radio" name="role" value={r} defaultChecked={i === 0} />
+            <input
+              type="radio"
+              name="role"
+              value={r}
+              checked={role === r}
+              onChange={(e) => setRole(e.target.value)}
+            />
             <span className="space-grotesk-regular">{r}</span>
           </label>
         ))}
