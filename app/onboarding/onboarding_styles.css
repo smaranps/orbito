@@ -131,6 +131,11 @@
     cursor: pointer;
     transition: opacity 0.2s;
   }
+  .ob-card.active {
+    border: 2px solid gold;
+    background-color: #f0f8ff;
+  }
+  
   
   .err {
     margin: 14px 0 0;

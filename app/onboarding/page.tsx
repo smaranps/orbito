@@ -40,10 +40,8 @@ export default function OnboardingPage() {
       if (!u) return router.replace('/login');
       try {
         const snap = await getDoc(doc(db, 'users', u.uid));
-        // Already picked a role? Skip straight to the app.
         if (snap.exists() && snap.data().role) return router.replace('/dashboard');
       } catch {
-        /* if the lookup fails, just let them pick */
       }
       setUser(u);
     });

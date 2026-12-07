@@ -105,7 +105,6 @@ const handleGoogle = async () => {
         <PasswordField id="password" value={password} onChange={e => setPassword(e.target.value)}  label="Password" placeholder="At least 8 characters" autoComplete="new-password" minLength={8} required />
         <RoleSelect value = {role} onChange={setRole} />
         {error && <p className="a-error">{error}</p>}
-        {error && <p className="a-error">{error}</p>}
 {success && <p className="a-success">Account created! Redirecting...</p>}
 <button type="submit" disabled={loading || success} className="a-submit space-grotesk-regular">
   {success ? 'Account created ✓' : loading ? 'Creating account...' : 'Create account'}
