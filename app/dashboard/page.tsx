@@ -3,8 +3,22 @@
 import * as THREE from 'three';
 import dynamic from 'next/dynamic';
 import { useMemo } from 'react';
+import { useEffect, useState } from 'react';
+import { useRouter } from 'next/navigation';
+import { onAuthStateChanged } from 'firebase/auth';
+import { doc, getDoc } from 'firebase/firestore';
+import { auth, db } from '@/lib/firebase';
+import { nextRoute } from '@/lib/nextRoute';
+import Sidebar from '@/app/components/sidebar';
+import type { NavId } from '@/app/components/sidebar';
+import { signOut } from 'firebase/auth';
+import { ROLES } from '@/lib/roles';
+
+
+
 
 const SpaceBackground = dynamic(() => import('@/app/components/spaceBackground'), { ssr: false });
+type Profile = { name: string; email: string; photoURL: string | null; schoolId: string };
 
 function Sun() {
   const glow = useMemo(() => {
@@ -44,14 +58,58 @@ function Ring({ radius }: { radius: number }) {
   }
 
 export default function DashboardPage() {
+    
+    const router = useRouter();
+    const [profile, setProfile] = useState<Profile | null>(null);
+    const [school, setSchool] = useState<{ name: string; roleKey: string; roleLabel: string } | null>(null);
+    const [tab, setTab] = useState<NavId>('system');
+    
+    useEffect(() => {
+      return onAuthStateChanged(auth, async (u) => {
+        if (!u) return router.replace('/login');
+    
+        const route = await nextRoute(u);
+        if (route !== '/dashboard') return router.replace(route);
+    
+        const snap = await getDoc(doc(db, 'users', u.uid));
+        const p = snap.data() as Profile;
+        setProfile(p);
+        const [s, m] = await Promise.all([
+          getDoc(doc(db, 'schools', p.schoolId)),
+          getDoc(doc(db, 'schools', p.schoolId, 'members', u.uid)),
+        ]);
+        const roleKey = m.data()?.role ?? 'member';
+        setSchool({
+          name: s.data()?.name ?? '',
+          roleKey,
+          roleLabel: roleKey === 'owner' ? 'School Owner' : ROLES.find((r) => r.key === roleKey)?.value ?? '',
+        });
+      });
+    }, [router]);
+    
+    if (!profile) return null;
   return (
-    <>
-      <SpaceBackground>
-        <Sun />
-        <Ring radius={15} />
-        <Ring radius={20.5} />
-        <Ring radius={26} />
-      </SpaceBackground>
-    </>
-  );
+        <>
+          <SpaceBackground>
+            <Sun />
+            <Ring radius={14.5} />
+            <Ring radius={20} />
+            <Ring radius={26.5} />
+          </SpaceBackground>
+      
+          <Sidebar
+            name={profile.name}
+            photoURL={profile.photoURL}
+            schoolName={school?.name}
+            roleKey={school?.roleKey}
+            roleLabel={school?.roleLabel}
+            active={tab}
+            onSelect={setTab}
+            onLogout={async () => {
+              await signOut(auth);
+              router.replace('/login');
+            }}
+          />
+        </>
+      );
 }

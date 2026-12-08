@@ -30,7 +30,7 @@ function useScrollFrame(fn: () => void, deps: unknown[] = []) {
   }, deps);
 }
 
-function Logo({ size = 26 }: { size?: number }) {
+export function Logo({ size = 26 }: { size?: number }) {
   return (
     <svg width={size} height={size} viewBox="0 0 26 26" fill="none" aria-hidden="true">
       <ellipse cx="13" cy="13" rx="11.5" ry="5" transform="rotate(-24 13 13)" stroke="#1B91CE" strokeWidth="1.6" />
