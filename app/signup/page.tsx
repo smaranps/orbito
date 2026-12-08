@@ -9,6 +9,7 @@ import { useRouter } from 'next/navigation';
 import { createUserWithEmailAndPassword, updateProfile } from 'firebase/auth';
 import { doc, setDoc, serverTimestamp } from 'firebase/firestore';
 import { auth, db } from '@/lib/firebase';
+import { nextRoute } from '@/lib/nextRoute';
 import {
   GoogleAuthProvider,
   signInWithPopup,
@@ -40,9 +41,12 @@ const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
     await setDoc(doc(db, 'users', cred.user.uid), {
       name: username,
       email,
-      role,
+      intendedRole: role,
+      schoolId: null,
+      photoURL: null,
       createdAt: serverTimestamp(),
     });
+
   setSuccess(true);
     setTimeout(() => router.push('/verify-email'), 1200);
   } catch (err: any) {
@@ -71,12 +75,13 @@ const handleGoogle = async () => {
         name: result.user.displayName,
         email: result.user.email,
         photoURL: result.user.photoURL,
-        role: null,
+        intendedRole: null,
         createdAt: serverTimestamp(),
+        schoolId: null
       });
       router.push('/onboarding');
     } else {
-      router.push('/dashboard');
+      router.push(await nextRoute(result.user));
     }
   } catch (err: any) {
     if (err.code === 'auth/popup-closed-by-user') {

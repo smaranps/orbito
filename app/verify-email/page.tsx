@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 import { onAuthStateChanged, sendEmailVerification, signOut } from 'firebase/auth';
 import type { User } from 'firebase/auth';
 import { auth } from '@/lib/firebase';
+import { nextRoute } from '@/lib/nextRoute';
 import './verify-email.css';
 
 const COOLDOWN = 30; 
@@ -17,9 +18,9 @@ export default function VerifyEmailPage() {
   const [cooldown, setCooldown] = useState(COOLDOWN);
   const [note, setNote] = useState('');
   useEffect(() => {
-    return onAuthStateChanged(auth, (u) => {
+    return onAuthStateChanged(auth, async (u) => {
       if (!u) router.replace('/login');
-      else if (u.emailVerified) router.replace('/dashboard');
+      else if (u.emailVerified) router.replace(await nextRoute(u));
       else setUser(u);
     });
   }, [router]);

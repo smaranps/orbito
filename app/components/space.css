@@ -1,0 +1,21 @@
+.space {
+    position: fixed;
+    inset: 0;
+    overflow: hidden;
+    background: radial-gradient(ellipse at 50% 45%, #0f2f47 0%, #0a1f30 40%, #050d16 100%);
+  }
+  .space::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background:
+      radial-gradient(40% 35% at 16% 22%, rgba(71, 120, 118, 0.22), transparent),
+      radial-gradient(36% 30% at 84% 78%, rgba(27, 145, 206, 0.18), transparent),
+      radial-gradient(28% 24% at 70% 16%, rgba(233, 235, 203, 0.06), transparent);
+  }
+  
+  .space-canvas {
+    position: absolute !important;
+    inset: 0;
+  }

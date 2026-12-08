@@ -8,12 +8,9 @@ import type { User } from 'firebase/auth';
 import { doc, getDoc, setDoc } from 'firebase/firestore';
 import { auth, db } from '@/lib/firebase';
 import './onboarding_styles.css'
+import { nextRoute } from '@/lib/nextRoute';
+import {ROLES} from '@/lib/roles'
 
-const ROLES = [
-  { value: 'Member', desc: 'Join clubs, RSVP to events, and keep up with what’s happening.' },
-  { value: 'Club leader', desc: 'Run a club, plan events, and manage your members.' },
-  { value: 'Staff', desc: 'Oversee clubs and events across your campus.' },
-];
 
 
 const stars = [
@@ -40,7 +37,8 @@ export default function OnboardingPage() {
       if (!u) return router.replace('/login');
       try {
         const snap = await getDoc(doc(db, 'users', u.uid));
-        if (snap.exists() && snap.data().role) return router.replace('/dashboard');
+        const route = await nextRoute(u);
+        if (route !== '/onboarding') return router.replace(route);
       } catch {
       }
       setUser(u);
@@ -52,8 +50,8 @@ export default function OnboardingPage() {
     setSaving(true);
     setError('');
     try {
-      await setDoc(doc(db, 'users', user.uid), { role }, { merge: true });
-      router.push('/dashboard');
+      await setDoc(doc(db, 'users', user.uid), { intendedRole: role }, { merge: true });
+      router.push('/onboarding/school');
     } catch {
       setError('Couldn’t save your choice. Please try again.');
       setSaving(false);
@@ -81,8 +79,8 @@ export default function OnboardingPage() {
           )}
         </div>
 
-        <h1 className='title'>{first ? `Welcome, ${first}` : 'Welcome to Orbito'}</h1>
-        <p className='sub'>Pick how you’ll use Orbito.</p>
+        <h1 className='title'>{first ? `Welcome, ${first}!` : 'Welcome to Orbito'}</h1>
+        <p className='sub'>Pick how you will use Orbito.</p>
 
         <div role="radiogroup" aria-label="Your role" className='group'>
           {ROLES.map((r) => {
@@ -97,7 +95,7 @@ export default function OnboardingPage() {
                 onClick={() => setRole(r.value)}
                 
               >
-                <span className='dot' />
+                {/* <span className='dot' /> */}
                 <span>
                   <span className='cardTitle'>{r.value}</span>
                   <span className='cardDesc'>{r.desc}</span>

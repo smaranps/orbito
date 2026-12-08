@@ -47,6 +47,8 @@
   
   .title {
     margin: 0;
+    margin-left: 13%;
+    text-align: center;
     font-family: 'Tomorrow', sans-serif;
     font-weight: 700;
     font-size: clamp(30px, 6vw, 42px);
@@ -102,11 +104,11 @@
     background: #1B91CE;
     box-shadow: 0 0 14px rgba(27, 145, 206, 0.8);
   }
-  
   .cardTitle {
     display: block;
     font-size: 17px;
     font-weight: 700;
+    margin-left: 5%;
   }
   
   .cardDesc {
@@ -115,6 +117,7 @@
     font-size: 14px;
     opacity: 0.72;
     line-height: 1.4;
+    text-align: center;
   }
   
   .btn {
@@ -131,9 +134,8 @@
     cursor: pointer;
     transition: opacity 0.2s;
   }
-  .ob-card.active {
-    border: 2px solid gold;
-    background-color: #f0f8ff;
+  .ob-card[aria-checked="true"] {
+    border: 5px solid #E9EBCB;
   }
   
   

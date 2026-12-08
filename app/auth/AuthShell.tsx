@@ -24,7 +24,7 @@ export default function AuthShell({ title, subtitle, footer, children }: Props) 
   return (
     <div className="auth">
       <aside className="auth-art">
-        <Link href="/" className="brand" aria-label="Orbito home">
+        <Link href="/#top" className="brand" aria-label="Orbito home">
           <Logo />
           Orbito
         </Link>
@@ -64,7 +64,7 @@ export default function AuthShell({ title, subtitle, footer, children }: Props) 
             <Logo />
             Orbito
           </Link>
-          <Link href="/" className="auth-back space-grotesk-regular">Back to home</Link>
+          <Link href="/#top" className="auth-back space-grotesk-regular">Back to home</Link>
         </div>
 
         <div className="auth-box">
