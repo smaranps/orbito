@@ -1,7 +1,9 @@
 'use client';
 
-import type { ReactNode } from 'react';
+import { type ReactNode } from 'react';
 import './sidebar.css';
+import { PanelLeftClose, PanelLeftOpen } from 'lucide-react';
+
 
 
 export type NavId = 'system' | 'events' | 'messages' | 'manage' | 'approvals';
@@ -13,6 +15,8 @@ type Props = {
   roleLabel?: string;
   roleKey?: string; 
   active: NavId;
+  collapsed: boolean;    
+  onToggle: () => void; 
   onSelect: (id: NavId) => void;
   onLogout: () => void;
 };
@@ -31,26 +35,42 @@ const ICONS: Record<NavId, ReactNode> = {
   approvals: (<><path d="M12 3l7.5 3v5.5c0 4.5-3.2 8-7.5 9.5-4.3-1.5-7.5-5-7.5-9.5V6z" /><path d="M8.8 12l2.4 2.4 4.2-4.6" /></>),
 };
 
-export default function Sidebar({ name, photoURL, schoolName, roleLabel, roleKey, active, onSelect, onLogout }: Props) {
+export default function Sidebar({ name, photoURL,collapsed, schoolName, roleLabel, roleKey, active, onSelect, onLogout,onToggle, }: Props) {
   const items: { id: NavId; label: string }[] = [
     { id: 'system', label: 'Solar system' },
     { id: 'events', label: 'Events' },
     { id: 'messages', label: 'Messages' },
   ];
-  if (roleKey === 'leader' || roleKey === 'staff' || roleKey === 'owner') items.push({ id: 'manage', label: 'Manage clubs' });
-  if (roleKey === 'staff' || roleKey === 'owner') items.push({ id: 'approvals', label: 'Approvals' });
+  if (roleKey === 'staff' || roleKey === 'owner') {
+    items.push({ id: 'manage', label: 'Manage clubs' });
+    items.push({ id: 'approvals', label: 'Approvals' });
+  }
   const CIRC = 2 * Math.PI * 52;
+
+  
   return (
-    <aside className="sb" aria-label="Main menu">
+    <aside className={`sb${collapsed ? ' is-collapsed' : ''}`} aria-label="Main menu">
       <div className="sb-brand">
-        <img style={{width:30}} src={'/logo.png'}></img>
-        Orbito
+        <img className="sb-brand-logo" src="/logo.png" alt="" />
+        {!collapsed && <h3>Orbito</h3>}
+        <button
+          type="button"
+          className="sb-toggle"
+          onClick={(onToggle)}
+          aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+          aria-expanded={!collapsed}
+          title={collapsed ? 'Expand' : 'Collapse'}
+        >
+          {collapsed ? <PanelLeftOpen size={22} /> : <PanelLeftClose size={22} />}
+        </button>
       </div>
 
-      <div className="sb-glass sb-school">
-        <p className="sb-eyebrow">Your school</p>
-        <h2>{schoolName ?? 'Loading…'}</h2>
-      </div>
+      {!collapsed && (
+        <div className="sb-glass sb-school">
+          <p className="sb-eyebrow">Your school</p>
+          <h2>{schoolName ?? 'Loading…'}</h2>
+        </div>
+      )}
 
       <nav aria-label="Dashboard sections">
         <ul className="sb-nav">
@@ -60,26 +80,29 @@ export default function Sidebar({ name, photoURL, schoolName, roleLabel, roleKey
                 type="button"
                 className={`sb-item${active === it.id ? ' is-active' : ''}`}
                 aria-current={active === it.id ? 'page' : undefined}
+                aria-label={it.label}
+                title={collapsed ? it.label : undefined}
                 onClick={() => onSelect(it.id)}
               >
                 <Icon>{ICONS[it.id]}</Icon>
-                {it.label}
+                <span className="sb-label">{it.label}</span>
               </button>
             </li>
           ))}
         </ul>
       </nav>
-
       <div className="sb-glass sb-user">
         {photoURL ? (
           <img className="sb-avatar" src={photoURL} alt="" referrerPolicy="no-referrer" />
         ) : (
           <div className="sb-avatar" aria-hidden="true">{(name[0] ?? '?').toUpperCase()}</div>
         )}
-        <div className="sb-who">
-          <b>{name}</b>
-          <span>{roleLabel ?? ''}</span>
-        </div>
+        {!collapsed && (
+          <div className="sb-who">
+            <b>{name}</b>
+            <span>{roleLabel ?? ''}</span>
+          </div>
+        )}
         <button type="button" className="sb-out" onClick={onLogout} aria-label="Log out" title="Log out">
           <Icon>
             <path d="M9 4H6.5A2.5 2.5 0 0 0 4 6.5v11A2.5 2.5 0 0 0 6.5 20H9" />

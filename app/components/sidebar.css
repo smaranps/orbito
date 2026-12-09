@@ -1,5 +1,5 @@
 @import url('https://fonts.googleapis.com/css2?family=Tomorrow:wght@600;700&family=Space+Grotesk:wght@400;500;700&display=swap');
-
+@import url('https://fonts.googleapis.com/css2?family=Electrolize&display=swap');
 .sb {
   position: fixed;
   top: 0;
@@ -13,6 +13,8 @@
   padding: 22px 18px 18px;
   overflow-y: auto;
   color: #F5F7F3;
+  box-sizing: border-box;
+  transition: width 0.25s ease, padding 0.25s ease;
   font-family: 'Space Grotesk', sans-serif;
   border-right: 1px solid rgba(233, 235, 203, 0.14);
   background:
@@ -29,23 +31,38 @@
   backdrop-filter: blur(14px) saturate(140%);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 14px 32px -16px rgba(0, 0, 0, 0.7);
 }
+
 .sb-brand {
   display: flex;
   align-items: center;
+  justify-content: space-between;
   gap: 10px;
   padding: 4px 6px;
-  font-family: 'Tomorrow', sans-serif;
-  font-weight: 700;
+}
+.sb-brand h3 {
+  margin: 0;
+  flex: 1;
+  font-family: "Electrolize", sans-serif;
   font-size: 22px;
   letter-spacing: -0.01em;
 }
-.sb-logo {
-  width: 22px;
-  height: 22px;
-  border-radius: 50%;
-  background: radial-gradient(circle at 35% 30%, #F5F7F3 0%, #E9EBCB 30%, #1B91CE 80%, #477876 100%);
-  box-shadow: 0 0 18px rgba(27, 145, 206, 0.6);
+.sb-brand-logo { width: 30px; height: 30px; flex: 0 0 auto; }
+
+.sb-toggle {
+  flex: 0 0 auto;
+  width: 38px;
+  height: 38px;
+  display: grid;
+  place-items: center;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  background: none;
+  color: rgba(245, 247, 243, 0.8);
+  cursor: pointer;
+  transition: background 0.2s, color 0.2s;
 }
+.sb-toggle:hover { background: rgba(233, 235, 203, 0.09); color: #fff; }
+.sb-toggle:focus-visible { outline: 2px solid #1B91CE; outline-offset: 2px; }
 
 .sb-school { padding: 14px 16px; }
 .sb-eyebrow {
@@ -58,7 +75,9 @@
 }
 .sb-school h2 {
   margin: 4px 0 0;
-  font-family: 'Tomorrow', sans-serif;
+  font-family: "Electrolize", sans-serif;
+  font-weight: 1000;
+  font-style: normal ;
   font-size: 19px;
   font-weight: 700;
   line-height: 1.2;
@@ -113,7 +132,9 @@
   place-items: center;
   background: radial-gradient(circle at 35% 30%, #F5F7F3 0%, #E9EBCB 30%, #1B91CE 85%);
   color: #103750;
-  font-family: 'Tomorrow', sans-serif;
+  font-family: "Electrolize", sans-serif;
+  font-weight: 1000;
+  font-style: normal ;
   font-weight: 700;
   font-size: 17px;
 }
@@ -138,3 +159,33 @@
 @media (prefers-reduced-motion: reduce) {
   .sb-item, .sb-out { transition: none; }
 }
+
+
+.flex{
+  display: flex;
+  font-weight: bold;
+  justify-self: flex-end;
+}
+
+.sb.is-collapsed {
+  width: 72px;
+  padding: 22px 10px 18px;
+  overflow-x: hidden;
+}
+.sb.is-collapsed .sb-brand {
+  flex-direction: column;
+  gap: 14px;
+  padding: 0;
+}
+.sb.is-collapsed .sb-label { display: none; }
+.sb.is-collapsed .sb-item {
+  justify-content: center;
+  padding: 0;
+  gap: 0;
+}
+.sb.is-collapsed .sb-user {
+  flex-direction: column;
+  padding: 8px 4px;
+  gap: 8px;
+}
+.sb.is-collapsed .sb-avatar { width: 34px; height: 34px; font-size: 15px; }

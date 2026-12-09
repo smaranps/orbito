@@ -1,24 +1,30 @@
 .space {
-    position: fixed;
-    top: 0;
-    right: 0;
-    bottom: 0;
-    left: 30%;     
-    overflow: hidden;
-    background: radial-gradient(ellipse at 50% 45%, #0f2f47 0%, #0a1f30 40%, #050d16 100%);
-  }
-  .space::before {
-    content: "";
-    position: absolute;
-    inset: 0;
-    pointer-events: none;
-    background:
-      radial-gradient(40% 35% at 16% 22%, rgba(71, 120, 118, 0.22), transparent),
-      radial-gradient(36% 30% at 84% 78%, rgba(27, 145, 206, 0.18), transparent),
-      radial-gradient(28% 24% at 70% 16%, rgba(233, 235, 203, 0.06), transparent);
-  }
-  
-  .space-canvas {
-    position: absolute !important;
-    inset: 0;
-  }
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: 100%;
+  overflow: hidden;
+  background: radial-gradient(ellipse at 50% 45%, #0b2438 0%, #071827 42%, #03080f 100%);
+}
+.space::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(40% 35% at 16% 22%, rgba(71, 120, 118, 0.16), transparent),
+    radial-gradient(36% 30% at 84% 78%, rgba(27, 145, 206, 0.14), transparent);
+}
+
+.space-canvas {
+  position: absolute !important;
+  inset: 0;
+}
+.space::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(ellipse at center, transparent 55%, rgba(2, 6, 10, 0.7) 100%);
+}
