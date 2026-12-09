@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 import { onAuthStateChanged } from 'firebase/auth';
 import type { User } from 'firebase/auth';
 import {ROLES,roleInfo} from '@/lib/roles'
+import { nextRoute } from '@/lib/nextRoute';
 import {
   collection, doc, getDoc, getDocs, limit, orderBy, query,
   startAt, endAt, serverTimestamp, writeBatch,
@@ -60,7 +61,7 @@ const canCreate = info.key === 'staff';
   const [results, setResults] = useState<School[]>([]);
   const [searching, setSearching] = useState(false);
   const [picked, setPicked] = useState<School | null>(null);
-
+  const [note,setNote] = useState("")
   const [name, setName] = useState('');
   const [city, setCity] = useState('');
   const [country, setCountry] = useState('');
@@ -73,13 +74,11 @@ const canCreate = info.key === 'staff';
     return onAuthStateChanged(auth, async (u) => {
       if (!u) return router.replace('/login');
       try {
-        const snap = await getDoc(doc(db, 'users', u.uid));
-        const data = snap.data();
-        if (data?.schoolId) return router.replace('/dashboard');
-        if (!data?.intendedRole) return router.replace('/onboarding');
-        setIntended(data.intendedRole);
-      } catch {
-    }
+        const route = await nextRoute(u);
+        if (route !== '/onboarding/school') return router.replace(route);
+        const data = (await getDoc(doc(db, 'users', u.uid))).data();
+        if (data?.intendedRole) setIntended(data.intendedRole);
+      } catch {}
       setUser(u);
     });
   }, [router]);
@@ -223,10 +222,24 @@ const canCreate = info.key === 'staff';
                   {busy ? 'Joining…' : needsApproval ? 'Request to join' : 'Join school'}
                 </button>
                 {needsApproval && (
-                  <p style={s.hint}>The school’s owner will need to approve your request.</p>
+                  <p style={s.hint}>The school's owner will need to approve your request.</p>
                 )}
               </>
             )}
+            {picked && needsApproval && (
+            <>
+            <label style={s.label} htmlFor="sc-note">Message to the school owner (optional)</label>
+            <textarea
+              id="sc-note"
+              className="sc-input"
+              style={{ ...s.input, height: 96, padding: 14, resize: 'vertical' }}
+              value={note}
+              onChange={(e) => setNote(e.target.value)}
+              maxLength={300}
+              placeholder="e.g. I am a student/advisor/executive of this club."
+            />
+          </>
+           ) }
 
             {canCreate ? (
               <button

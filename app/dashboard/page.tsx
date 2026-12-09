@@ -17,6 +17,7 @@ import {Club, RINGS} from '@/lib/clubs'
 import { useFrame } from "@react-three/fiber";
 import ClubModal from '@/app/components/club';
 import { Billboard, RoundedBox, Text,OrbitControls } from '@react-three/drei';
+import ApprovalsPanel from '@/app/components/approvalsPanel';
 
 
 const SpaceBackground = dynamic(() => import('@/app/components/spaceBackground'), { ssr: false });
@@ -147,7 +148,7 @@ function Ring({ radius }: { radius: number }) {
             onPointerOver={(e) => { e.stopPropagation(); setHovered(true); document.body.style.cursor = 'pointer'; }}
             onPointerOut={() => { setHovered(false); document.body.style.cursor = ''; }}
           >
-            <sphereGeometry args={[1.2, 32, 32]} />
+            <sphereGeometry args={[1.5, 26, 26]} />
             <meshStandardMaterial color={club.color} roughness={0.85} />
           </mesh>
           <Billboard position={[0, 2.4, 0]}>
@@ -282,6 +283,9 @@ export default function DashboardPage() {
     clubCount={clubs.length}
     onClose={() => setTab('system')}
   />
+)}
+{tab === 'approvals' && school?.roleKey === 'owner' && (
+  <ApprovalsPanel schoolId={profile.schoolId} onClose={() => setTab('system')} />
 )}
       </>
     );
