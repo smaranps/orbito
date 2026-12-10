@@ -86,6 +86,8 @@ function CameraRig({
   const worldPos = useMemo(() => new THREE.Vector3(), []);
   const offset = useMemo(() => new THREE.Vector3(), []);
   const sunOrigin = useMemo(() => new THREE.Vector3(0, 0, 0), []);
+  const defaultCamPos = useMemo(() => new THREE.Vector3(0, 26, 44), []);
+  const returningToOverview = useRef(false);
 
   useEffect(() => {
     prevPlanetPos.current = null;
@@ -119,8 +121,16 @@ function CameraRig({
         camera.position.copy(controls.target).add(offset);
       }
     } else {
-      if (controls.target.lengthSq() > 0.001) {
-        controls.target.lerp(sunOrigin, 1 - Math.exp(-5 * dt));
+      const t = 1 - Math.exp(-5 * dt);
+      controls.target.lerp(sunOrigin, t);
+      camera.position.lerp(defaultCamPos, t);
+      if (
+        camera.position.distanceTo(defaultCamPos) < 0.25 &&
+        controls.target.distanceTo(sunOrigin) < 0.05
+      ) {
+        camera.position.copy(defaultCamPos);
+        controls.target.copy(sunOrigin);
+        returningToOverview.current = false;
       }
     }
 
