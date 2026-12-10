@@ -236,7 +236,7 @@ const canCreate = info.key === 'staff';
               value={note}
               onChange={(e) => setNote(e.target.value)}
               maxLength={300}
-              placeholder="e.g. I am a student/advisor/executive of this club."
+              placeholder="e.g. I am a student/advisor/executive of this club"
             />
           </>
            ) }

@@ -129,61 +129,197 @@ function Ring({ radius }: { radius: number }) {
       </mesh>
     );
   }
-  function Planet({ club }: { club: Club }) {
-    const group = useRef<THREE.Group>(null);
-    const [hovered, setHovered] = useState(false);
-    const [textW, setTextW] = useState(3); 
-  
-    useFrame((_, dt) => {
-      if (group.current) group.current.rotation.y += (dt * 0.3) / (club.ring + 1);
-    });
-  
-    const pillW = textW + 1.5; 
-  
-    return (
-      <group ref={group} rotation={[0, club.angle, 0]}>
-        <group position={[RINGS[club.ring] ?? RINGS[0], 0, 0]}>
-          <mesh
-            scale={hovered ? 1.12 : 1}
-            onPointerOver={(e) => { e.stopPropagation(); setHovered(true); document.body.style.cursor = 'pointer'; }}
-            onPointerOut={() => { setHovered(false); document.body.style.cursor = ''; }}
-          >
-            <sphereGeometry args={[1.5, 26, 26]} />
-            <meshStandardMaterial color={club.color} roughness={0.85} />
-          </mesh>
-          <Billboard position={[0, 2.4, 0]}>
-            <RoundedBox args={[pillW, 0.95, 0.02]} radius={0.47} smoothness={4} renderOrder={10}>
-              <meshBasicMaterial
-                color="#06111c"
-                transparent
-                opacity={hovered ? 0.88 : 0.6}
-                depthWrite={false}
-              />
-            </RoundedBox>
-            <mesh position={[-pillW / 2 + 0.5, 0, 0.03]} renderOrder={11}>
-              <circleGeometry args={[0.2, 24]} />
-              <meshBasicMaterial color={club.color} depthWrite={false} />
-            </mesh>
-  
-            <Text
-              position={[-pillW / 2 + 0.9, 0, 0.04]}
-              anchorX="left"
-              anchorY="middle"
-              fontSize={0.42}
-              color="#F5F7F3"
-              renderOrder={12}
-              onSync={(t: any) => {
-                const b = t.textRenderInfo?.blockBounds; 
-                if (b) setTextW(b[2] - b[0]);
-              }}
-            >
-              {club.name}
-            </Text>
-          </Billboard>
-        </group>
-      </group>
-    );
+  const PLANET_VERT = `
+  varying vec3 vObjPos;
+  varying vec3 vWorldNormal;
+  varying vec3 vWorldPos;
+  void main() {
+    vObjPos = position;
+    vWorldNormal = normalize(mat3(modelMatrix) * normal);
+    vWorldPos = (modelMatrix * vec4(position, 1.0)).xyz;
+    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
   }
+`;
+
+const PLANET_FRAG = `
+  uniform vec3 uColor;
+  uniform float uSeed;
+  uniform float uGas;
+  varying vec3 vObjPos;
+  varying vec3 vWorldNormal;
+  varying vec3 vWorldPos;
+
+  float hash(vec3 p) {
+    p = fract(p * 0.3183099 + 0.1);
+    p *= 17.0;
+    return fract(p.x * p.y * p.z * (p.x + p.y + p.z));
+  }
+  float noise(vec3 x) {
+    vec3 i = floor(x), f = fract(x);
+    f = f * f * (3.0 - 2.0 * f);
+    return mix(
+      mix(mix(hash(i), hash(i + vec3(1,0,0)), f.x), mix(hash(i + vec3(0,1,0)), hash(i + vec3(1,1,0)), f.x), f.y),
+      mix(mix(hash(i + vec3(0,0,1)), hash(i + vec3(1,0,1)), f.x), mix(hash(i + vec3(0,1,1)), hash(i + vec3(1,1,1)), f.x), f.y),
+      f.z);
+  }
+  float fbm(vec3 p) {
+    float v = 0.0, a = 0.5;
+    for (int i = 0; i < 5; i++) { v += a * noise(p); p = p * 2.03 + 11.7; a *= 0.5; }
+    return v;
+  }
+
+  void main() {
+    vec3 p = normalize(vObjPos);
+    vec3 sp = p * 1.6 + uSeed * 10.0;
+
+    vec3 base = uColor;
+    vec3 dark = base * 0.35;
+    vec3 light = mix(base, vec3(1.0), 0.55);
+    vec3 col;
+
+    if (uGas > 0.5) {
+      // Gas giant: warped latitude bands
+      float warp = fbm(sp * vec3(1.5, 4.0, 1.5)) * 1.2;
+      float bands = sin((p.y + warp * 0.25) * 14.0 + uSeed * 6.0) * 0.5 + 0.5;
+      float fine = fbm(vec3(p.x * 2.0, p.y * 18.0, p.z * 2.0) + uSeed);
+      float t = clamp(bands * 0.65 + fine * 0.45, 0.0, 1.0);
+      col = mix(dark, light, t);
+    } else {
+      // Rocky: continents, mountains, polar ice
+      float h = fbm(sp * 1.4);
+      float detail = fbm(sp * 6.0);
+      float land = smoothstep(0.46, 0.56, h);
+      vec3 sea = base * 0.30 + vec3(0.0, 0.02, 0.06);
+      vec3 ground = mix(base * 0.85, light, smoothstep(0.55, 0.75, h + detail * 0.15));
+      col = mix(sea, ground, land);
+      col *= 0.85 + detail * 0.3;
+      float ice = smoothstep(0.82, 0.95, abs(p.y) + (h - 0.5) * 0.25);
+      col = mix(col, vec3(0.93, 0.96, 1.0), ice);
+    }
+
+    // Lighting: the sun sits at the world origin
+    vec3 N = normalize(vWorldNormal);
+    vec3 L = normalize(-vWorldPos);
+    vec3 V = normalize(cameraPosition - vWorldPos);
+    float ndl = dot(N, L);
+    float diffuse = smoothstep(-0.08, 0.55, ndl);   // soft terminator
+    vec3 ambient = col * vec3(0.05, 0.07, 0.12);    // faint cool night side
+    vec3 lit = col * diffuse * vec3(1.0, 0.97, 0.92);
+
+    // Atmosphere rim, strongest on the sunlit edge
+    float fres = pow(1.0 - max(dot(N, V), 0.0), 3.0);
+    vec3 atmo = mix(uColor, vec3(0.6, 0.8, 1.0), 0.5) * fres * (0.25 + 0.75 * max(ndl + 0.3, 0.0));
+
+    gl_FragColor = vec4(ambient + lit + atmo * 0.6, 1.0);
+  }
+`;
+
+const ATMO_FRAG = `
+  uniform vec3 uColor;
+  varying vec3 vWorldNormal;
+  varying vec3 vWorldPos;
+  void main() {
+    vec3 N = normalize(vWorldNormal);
+    vec3 V = normalize(cameraPosition - vWorldPos);
+    vec3 L = normalize(-vWorldPos);
+    float rim = pow(max(0.0, 0.75 - dot(N, V)), 2.5);
+    float sunSide = smoothstep(-0.4, 0.5, dot(N, L));
+    vec3 c = mix(uColor, vec3(0.6, 0.85, 1.0), 0.5);
+    gl_FragColor = vec4(c, rim * sunSide * 1.6);
+  }
+`;
+
+function seedFromId(id: string) {
+  let h = 0;
+  for (let i = 0; i < id.length; i++) h = (h * 31 + id.charCodeAt(i)) >>> 0;
+  return h;
+}
+
+function Planet({ club }: { club: Club }) {
+  const group = useRef<THREE.Group>(null);
+  const spin = useRef<THREE.Mesh>(null);
+  const [hovered, setHovered] = useState(false);
+  const [textW, setTextW] = useState(3);
+
+  const seed = useMemo(() => seedFromId(club.id), [club.id]);
+  const isGas = seed % 3 === 0;           // roughly 1 in 3 are gas giants
+  const tilt = ((seed % 40) - 20) * (Math.PI / 180);
+
+  const uniforms = useMemo(
+    () => ({
+      uColor: { value: new THREE.Color(club.color) },
+      uSeed: { value: (seed % 1000) / 1000 },
+      uGas: { value: isGas ? 1 : 0 },
+    }),
+    [club.color, seed, isGas]
+  );
+  const atmoUniforms = useMemo(() => ({ uColor: { value: new THREE.Color(club.color) } }), [club.color]);
+
+  useFrame((_, dt) => {
+    if (group.current) group.current.rotation.y += (dt * 0.3) / (club.ring + 1); 
+    if (spin.current) spin.current.rotation.y += dt * 0.25;     
+  });
+
+  const pillW = textW + 1.5;
+  const size = isGas ? 1.9 : 1.5;
+
+  return (
+    <group ref={group} rotation={[0, club.angle, 0]}>
+      <group position={[RINGS[club.ring] ?? RINGS[0], 0, 0]}>
+        <group
+          scale={hovered ? 1.12 : 1}
+          rotation={[0, 0, tilt]}
+          onPointerOver={(e) => { e.stopPropagation(); setHovered(true); document.body.style.cursor = 'pointer'; }}
+          onPointerOut={() => { setHovered(false); document.body.style.cursor = ''; }}
+        >
+          <mesh ref={spin}>
+            <sphereGeometry args={[size, 48, 48]} />
+            <shaderMaterial uniforms={uniforms} vertexShader={PLANET_VERT} fragmentShader={PLANET_FRAG} />
+          </mesh>
+
+          {/* atmosphere shell */}
+          <mesh scale={1.14}>
+            <sphereGeometry args={[size, 32, 32]} />
+            <shaderMaterial
+              uniforms={atmoUniforms}
+              vertexShader={PLANET_VERT}
+              fragmentShader={ATMO_FRAG}
+              transparent
+              depthWrite={false}
+              side={THREE.BackSide}
+              blending={THREE.AdditiveBlending}
+            />
+          </mesh>
+        </group>
+
+        {/* label (unchanged, just moved up slightly for the larger size) */}
+        <Billboard position={[0, size + 0.9, 0]}>
+          <RoundedBox args={[pillW, 0.95, 0.02]} radius={0.47} smoothness={4} renderOrder={10}>
+            <meshBasicMaterial color="#06111c" transparent opacity={hovered ? 0.88 : 0.6} depthWrite={false} />
+          </RoundedBox>
+          <mesh position={[-pillW / 2 + 0.5, 0, 0.03]} renderOrder={11}>
+            <circleGeometry args={[0.2, 24]} />
+            <meshBasicMaterial color={club.color} depthWrite={false} />
+          </mesh>
+          <Text
+            position={[-pillW / 2 + 0.9, 0, 0.04]}
+            anchorX="left"
+            anchorY="middle"
+            fontSize={0.42}
+            color="#F5F7F3"
+            renderOrder={12}
+            onSync={(t: any) => {
+              const b = t.textRenderInfo?.blockBounds;
+              if (b) setTextW(b[2] - b[0]);
+            }}
+          >
+            {club.name}
+          </Text>
+        </Billboard>
+      </group>
+    </group>
+  );
+}
 
 export default function DashboardPage() {
     
