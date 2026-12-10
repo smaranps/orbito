@@ -2,23 +2,21 @@
 
 import * as THREE from 'three';
 import dynamic from 'next/dynamic';
-import { useMemo } from 'react';
-import { useEffect, useState,useRef} from 'react';
+import { useMemo, useEffect, useState, useRef } from 'react';
 import { useRouter } from 'next/navigation';
-import { onAuthStateChanged } from 'firebase/auth';
-import { doc, getDoc,collection,query, where, onSnapshot,addDoc } from 'firebase/firestore';
+import { onAuthStateChanged, signOut } from 'firebase/auth';
+import { doc, getDoc, collection, query, where, onSnapshot } from 'firebase/firestore';
 import { auth, db } from '@/lib/firebase';
 import { nextRoute } from '@/lib/nextRoute';
 import Sidebar from '@/app/components/sidebar';
 import type { NavId } from '@/app/components/sidebar';
-import { signOut } from 'firebase/auth';
 import { ROLES } from '@/lib/roles';
-import {Club, RINGS} from '@/lib/clubs'
-import { useFrame } from "@react-three/fiber";
+import { Club, RINGS } from '@/lib/clubs';
+import { useFrame } from '@react-three/fiber';
 import ClubModal from '@/app/components/club';
-import { Billboard, RoundedBox, Text,OrbitControls } from '@react-three/drei';
+import { Billboard, RoundedBox, Text, OrbitControls } from '@react-three/drei';
+import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib';
 import ApprovalsPanel from '@/app/components/approvalsPanel';
-
 
 const SpaceBackground = dynamic(() => import('@/app/components/spaceBackground'), { ssr: false });
 type Profile = { name: string; email: string; photoURL: string | null; schoolId: string };
@@ -75,6 +73,63 @@ const SUN_FRAG = `
   }
 `;
 
+function CameraRig({
+  selectedId,
+  planetRefs,
+  controlsRef,
+}: {
+  selectedId: string | null;
+  planetRefs: React.MutableRefObject<Record<string, THREE.Group | null>>;
+  controlsRef: React.RefObject<OrbitControlsImpl | null>;
+}) {
+  const prevPlanetPos = useRef<THREE.Vector3 | null>(null);
+  const worldPos = useMemo(() => new THREE.Vector3(), []);
+  const offset = useMemo(() => new THREE.Vector3(), []);
+  const sunOrigin = useMemo(() => new THREE.Vector3(0, 0, 0), []);
+
+  useEffect(() => {
+    prevPlanetPos.current = null;
+  }, [selectedId]);
+
+  useFrame(({ camera }, dt) => {
+    const controls = controlsRef.current;
+    if (!controls) return;
+
+    const targetGroup = selectedId ? planetRefs.current[selectedId] : null;
+
+    if (targetGroup) {
+      targetGroup.getWorldPosition(worldPos);
+
+      if (!prevPlanetPos.current) {
+        prevPlanetPos.current = worldPos.clone();
+      } else {
+        const delta = worldPos.clone().sub(prevPlanetPos.current);
+        camera.position.add(delta);
+        controls.target.add(delta);
+        prevPlanetPos.current.copy(worldPos);
+      }
+
+      controls.target.lerp(worldPos, 1 - Math.exp(-6 * dt));
+      offset.subVectors(camera.position, controls.target);
+      const currentDist = offset.length();
+      const desiredDist = 7;
+      if (Math.abs(currentDist - desiredDist) > 0.05) {
+        const nextDist = THREE.MathUtils.lerp(currentDist, desiredDist, 1 - Math.exp(-5 * dt));
+        offset.setLength(nextDist);
+        camera.position.copy(controls.target).add(offset);
+      }
+    } else {
+      if (controls.target.lengthSq() > 0.001) {
+        controls.target.lerp(sunOrigin, 1 - Math.exp(-5 * dt));
+      }
+    }
+
+    controls.update();
+  });
+
+  return null;
+}
+
 function Sun() {
   const body = useRef<THREE.Mesh>(null);
   const halo1 = useRef<THREE.Sprite>(null);
@@ -122,14 +177,15 @@ function Sun() {
 }
 
 function Ring({ radius }: { radius: number }) {
-    return (
-      <mesh rotation={[-Math.PI / 2, 0, 0]}>
-        <ringGeometry args={[radius - 0.04, radius + 0.04, 128]} />
-        <meshBasicMaterial color="#E9EBCB" transparent opacity={0.22} side={THREE.DoubleSide} />
-      </mesh>
-    );
-  }
-  const PLANET_VERT = `
+  return (
+    <mesh rotation={[-Math.PI / 2, 0, 0]}>
+      <ringGeometry args={[radius - 0.04, radius + 0.04, 128]} />
+      <meshBasicMaterial color="#E9EBCB" transparent opacity={0.22} side={THREE.DoubleSide} />
+    </mesh>
+  );
+}
+
+const PLANET_VERT = `
   varying vec3 vObjPos;
   varying vec3 vWorldNormal;
   varying vec3 vWorldPos;
@@ -178,14 +234,12 @@ const PLANET_FRAG = `
     vec3 col;
 
     if (uGas > 0.5) {
-      // Gas giant: warped latitude bands
       float warp = fbm(sp * vec3(1.5, 4.0, 1.5)) * 1.2;
       float bands = sin((p.y + warp * 0.25) * 14.0 + uSeed * 6.0) * 0.5 + 0.5;
       float fine = fbm(vec3(p.x * 2.0, p.y * 18.0, p.z * 2.0) + uSeed);
       float t = clamp(bands * 0.65 + fine * 0.45, 0.0, 1.0);
       col = mix(dark, light, t);
     } else {
-      // Rocky: continents, mountains, polar ice
       float h = fbm(sp * 1.4);
       float detail = fbm(sp * 6.0);
       float land = smoothstep(0.46, 0.56, h);
@@ -197,16 +251,14 @@ const PLANET_FRAG = `
       col = mix(col, vec3(0.93, 0.96, 1.0), ice);
     }
 
-    // Lighting: the sun sits at the world origin
     vec3 N = normalize(vWorldNormal);
     vec3 L = normalize(-vWorldPos);
     vec3 V = normalize(cameraPosition - vWorldPos);
     float ndl = dot(N, L);
-    float diffuse = smoothstep(-0.08, 0.55, ndl);   // soft terminator
-    vec3 ambient = col * vec3(0.05, 0.07, 0.12);    // faint cool night side
+    float diffuse = smoothstep(-0.08, 0.55, ndl);
+    vec3 ambient = col * vec3(0.05, 0.07, 0.12);
     vec3 lit = col * diffuse * vec3(1.0, 0.97, 0.92);
 
-    // Atmosphere rim, strongest on the sunlit edge
     float fres = pow(1.0 - max(dot(N, V), 0.0), 3.0);
     vec3 atmo = mix(uColor, vec3(0.6, 0.8, 1.0), 0.5) * fres * (0.25 + 0.75 * max(ndl + 0.3, 0.0));
 
@@ -235,14 +287,24 @@ function seedFromId(id: string) {
   return h;
 }
 
-function Planet({ club }: { club: Club }) {
+function Planet({
+  club,
+  isSelected,
+  onSelect,
+  registerRef,
+}: {
+  club: Club;
+  isSelected: boolean;
+  onSelect: () => void;
+  registerRef: (el: THREE.Group | null) => void;
+}) {
   const group = useRef<THREE.Group>(null);
   const spin = useRef<THREE.Mesh>(null);
   const [hovered, setHovered] = useState(false);
   const [textW, setTextW] = useState(3);
 
   const seed = useMemo(() => seedFromId(club.id), [club.id]);
-  const isGas = seed % 3 === 0;           // roughly 1 in 3 are gas giants
+  const isGas = seed % 4 === 0;
   const tilt = ((seed % 40) - 20) * (Math.PI / 180);
 
   const uniforms = useMemo(
@@ -256,8 +318,8 @@ function Planet({ club }: { club: Club }) {
   const atmoUniforms = useMemo(() => ({ uColor: { value: new THREE.Color(club.color) } }), [club.color]);
 
   useFrame((_, dt) => {
-    if (group.current) group.current.rotation.y += (dt * 0.3) / (club.ring + 1); 
-    if (spin.current) spin.current.rotation.y += dt * 0.25;     
+    if (group.current) group.current.rotation.y += (dt * 0.3) / (club.ring + 1);
+    if (spin.current) spin.current.rotation.y += dt * 0.25;
   });
 
   const pillW = textW + 1.5;
@@ -265,19 +327,28 @@ function Planet({ club }: { club: Club }) {
 
   return (
     <group ref={group} rotation={[0, club.angle, 0]}>
-      <group position={[RINGS[club.ring] ?? RINGS[0], 0, 0]}>
+      <group ref={registerRef} position={[RINGS[club.ring] ?? RINGS[0], 0, 0]}>
         <group
-          scale={hovered ? 1.12 : 1}
+          scale={hovered || isSelected ? 1.12 : 1}
           rotation={[0, 0, tilt]}
-          onPointerOver={(e) => { e.stopPropagation(); setHovered(true); document.body.style.cursor = 'pointer'; }}
-          onPointerOut={() => { setHovered(false); document.body.style.cursor = ''; }}
+          onClick={(e) => {
+            e.stopPropagation();
+            onSelect();
+          }}
+          onPointerOver={(e) => {
+            e.stopPropagation();
+            setHovered(true);
+            document.body.style.cursor = 'pointer';
+          }}
+          onPointerOut={() => {
+            setHovered(false);
+            document.body.style.cursor = '';
+          }}
         >
           <mesh ref={spin}>
             <sphereGeometry args={[size, 48, 48]} />
             <shaderMaterial uniforms={uniforms} vertexShader={PLANET_VERT} fragmentShader={PLANET_FRAG} />
           </mesh>
-
-          {/* atmosphere shell */}
           <mesh scale={1.14}>
             <sphereGeometry args={[size, 32, 32]} />
             <shaderMaterial
@@ -292,10 +363,9 @@ function Planet({ club }: { club: Club }) {
           </mesh>
         </group>
 
-        {/* label (unchanged, just moved up slightly for the larger size) */}
         <Billboard position={[0, size + 0.9, 0]}>
           <RoundedBox args={[pillW, 0.95, 0.02]} radius={0.47} smoothness={4} renderOrder={10}>
-            <meshBasicMaterial color="#06111c" transparent opacity={hovered ? 0.88 : 0.6} depthWrite={false} />
+            <meshBasicMaterial color="#06111c" transparent opacity={hovered || isSelected ? 0.88 : 0.6} depthWrite={false} />
           </RoundedBox>
           <mesh position={[-pillW / 2 + 0.5, 0, 0.03]} renderOrder={11}>
             <circleGeometry args={[0.2, 24]} />
@@ -322,107 +392,133 @@ function Planet({ club }: { club: Club }) {
 }
 
 export default function DashboardPage() {
-    
-    const router = useRouter();
-    const [profile, setProfile] = useState<Profile | null>(null);
-    const [school, setSchool] = useState<{ name: string; roleKey: string; roleLabel: string } | null>(null);
-    const [tab, setTab] = useState<NavId>('system');
-    const [collapsed, setCollapsed] = useState(false)
-    const [clubs, setClubs] = useState<Club[]>([]);
-    const canCreateClubs = school?.roleKey === 'staff' || school?.roleKey === 'owner';
+  const router = useRouter();
+  const [profile, setProfile] = useState<Profile | null>(null);
+  const [school, setSchool] = useState<{ name: string; roleKey: string; roleLabel: string } | null>(null);
+  const [tab, setTab] = useState<NavId>('system');
+  const [collapsed, setCollapsed] = useState(false);
+  const [clubs, setClubs] = useState<Club[]>([]);
+  const canCreateClubs = school?.roleKey === 'staff' || school?.roleKey === 'owner';
+  const [selectedClubId, setSelectedClubId] = useState<string | null>(null);
+  const planetRefs = useRef<Record<string, THREE.Group | null>>({});
+  const controlsRef = useRef<OrbitControlsImpl | null>(null);
 
-    useEffect(() => {
-      if (!profile) return;
-      const q = query(collection(db, 'clubs'), where('schoolId', '==', profile.schoolId));
-      return onSnapshot(q, (snap) =>
-        setClubs(snap.docs.map((d) => ({ id: d.id, ...d.data() }) as Club))
-      );
-    }, [profile]);
-    
-    useEffect(() => {
-      return onAuthStateChanged(auth, async (u) => {
-        if (!u) return router.replace('/login');
-    
-        const route = await nextRoute(u);
-        if (route !== '/dashboard') return router.replace(route);
-    
-        const snap = await getDoc(doc(db, 'users', u.uid));
-        const p = snap.data() as Profile;
-        setProfile(p);
-        const [s, m] = await Promise.all([
-          getDoc(doc(db, 'schools', p.schoolId)),
-          getDoc(doc(db, 'schools', p.schoolId, 'members', u.uid)),
-        ]);
-        const roleKey = m.data()?.role ?? 'member';
-        setSchool({
-          name: s.data()?.name ?? '',
-          roleKey,
-          roleLabel: roleKey === 'owner' ? 'School Owner' : ROLES.find((r) => r.key === roleKey)?.value ?? '',
-        });
-      });
-    }, [router]);
-    
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setSelectedClubId(null);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
 
-    if (!profile) return null;
-
-  
-    return (
-      <>
-        <div
-          style={{
-            position: 'fixed',
-            top: 0,
-            bottom: 0,
-            right: 0,
-            left: collapsed ? 72 : '30%',
-            transition: 'left 0.25s ease',
-            transform: 'translateZ(0)',
-            overflow: 'hidden',
-          }}
-        >
-         <SpaceBackground>
-         <OrbitControls
-    makeDefault
-    enablePan={false}
-    enableDamping
-    dampingFactor={0.08}
-    rotateSpeed={0.6}
-    zoomSpeed={0.7}
-    minDistance={9}
-    maxDistance={70}
-    maxPolarAngle={Math.PI / 2.1}
-  />
-  <Sun />
-  {RINGS.map((r) => <Ring key={r} radius={r} />)}
-  {clubs.map((c) => <Planet key={c.id} club={c} />)}
-</SpaceBackground>
-        </div>
-    
-        <Sidebar
-          name={profile.name}
-          photoURL={profile.photoURL}
-          schoolName={school?.name}
-          roleKey={school?.roleKey}
-          roleLabel={school?.roleLabel}
-          active={tab}
-          collapsed={collapsed}
-          onToggle={() => setCollapsed((c) => !c)}
-          onSelect={setTab}
-          onLogout={async () => {
-            await signOut(auth);
-            router.replace('/login');
-          }}
-        />
-        {tab === 'manage' && canCreateClubs && (
-  <ClubModal
-    schoolId={profile.schoolId}
-    clubCount={clubs.length}
-    onClose={() => setTab('system')}
-  />
-)}
-{tab === 'approvals' && school?.roleKey === 'owner' && (
-  <ApprovalsPanel schoolId={profile.schoolId} onClose={() => setTab('system')} />
-)}
-      </>
+  useEffect(() => {
+    if (!profile) return;
+    const q = query(collection(db, 'clubs'), where('schoolId', '==', profile.schoolId));
+    return onSnapshot(q, (snap) =>
+      setClubs(snap.docs.map((d) => ({ id: d.id, ...d.data() }) as Club))
     );
+  }, [profile]);
+
+  useEffect(() => {
+    return onAuthStateChanged(auth, async (u) => {
+      if (!u) return router.replace('/login');
+
+      const route = await nextRoute(u);
+      if (route !== '/dashboard') return router.replace(route);
+
+      const snap = await getDoc(doc(db, 'users', u.uid));
+      const p = snap.data() as Profile;
+      setProfile(p);
+      const [s, m] = await Promise.all([
+        getDoc(doc(db, 'schools', p.schoolId)),
+        getDoc(doc(db, 'schools', p.schoolId, 'members', u.uid)),
+      ]);
+      const roleKey = m.data()?.role ?? 'member';
+      setSchool({
+        name: s.data()?.name ?? '',
+        roleKey,
+        roleLabel: roleKey === 'owner' ? 'School Owner' : ROLES.find((r) => r.key === roleKey)?.value ?? '',
+      });
+    });
+  }, [router]);
+
+  if (!profile) return null;
+
+  return (
+    <>
+      <div
+        style={{
+          position: 'fixed',
+          top: 0,
+          bottom: 0,
+          right: 0,
+          left: collapsed ? 72 : '30%',
+          transition: 'left 0.25s ease',
+          transform: 'translateZ(0)',
+          overflow: 'hidden',
+        }}
+      >
+        <SpaceBackground onPointerMissed={() => setSelectedClubId(null)}>
+          <OrbitControls
+            ref={controlsRef}
+            makeDefault
+            enablePan={false}
+            enableDamping
+            dampingFactor={0.08}
+            rotateSpeed={0.6}
+            zoomSpeed={0.7}
+            minDistance={selectedClubId ? 4 : 9}
+            maxDistance={70}
+            maxPolarAngle={Math.PI / 2.1}
+          />
+          <CameraRig
+            selectedId={selectedClubId}
+            planetRefs={planetRefs}
+            controlsRef={controlsRef}
+          />
+          <Sun />
+          {RINGS.map((r) => (
+            <Ring key={r} radius={r} />
+          ))}
+          {clubs.map((c) => (
+            <Planet
+              key={c.id}
+              club={c}
+              isSelected={selectedClubId === c.id}
+              onSelect={() => setSelectedClubId(c.id)}
+              registerRef={(el) => {
+                planetRefs.current[c.id] = el;
+              }}
+            />
+          ))}
+        </SpaceBackground>
+      </div>
+
+      <Sidebar
+        name={profile.name}
+        photoURL={profile.photoURL}
+        schoolName={school?.name}
+        roleKey={school?.roleKey}
+        roleLabel={school?.roleLabel}
+        active={tab}
+        collapsed={collapsed}
+        onToggle={() => setCollapsed((c) => !c)}
+        onSelect={setTab}
+        onLogout={async () => {
+          await signOut(auth);
+          router.replace('/login');
+        }}
+      />
+      {tab === 'manage' && canCreateClubs && (
+        <ClubModal
+          schoolId={profile.schoolId}
+          clubCount={clubs.length}
+          onClose={() => setTab('system')}
+        />
+      )}
+      {tab === 'approvals' && school?.roleKey === 'owner' && (
+        <ApprovalsPanel schoolId={profile.schoolId} onClose={() => setTab('system')} />
+      )}
+    </>
+  );
 }

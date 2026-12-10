@@ -120,7 +120,13 @@ function ShootingStar() {
     </mesh>
   );
 }
-export default function SpaceBackground({ children }: { children?: ReactNode }) {
+export default function SpaceBackground({
+  children,
+  onPointerMissed,
+}: {
+  children?: ReactNode;
+  onPointerMissed?: () => void;
+}) {
   return (
     <div className="space">
       <Canvas
@@ -128,6 +134,7 @@ export default function SpaceBackground({ children }: { children?: ReactNode }) 
         camera={{ position: [0, 18, 34], fov: 50 }}
         gl={{ alpha: true }}
         dpr={[1, 1.75]}
+        onPointerMissed={onPointerMissed}
       >
         <ambientLight intensity={0.3} />
         <pointLight position={[0, 0, 0]} intensity={2.3} decay={0} />
