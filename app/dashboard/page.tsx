@@ -14,6 +14,7 @@ import { ROLES } from '@/lib/roles';
 import { Club, RINGS } from '@/lib/clubs';
 import { useFrame } from '@react-three/fiber';
 import ClubModal from '@/app/components/club';
+import ClubOverlay from '../components/overlay';
 import { Billboard, RoundedBox, Text, OrbitControls } from '@react-three/drei';
 import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib';
 import ApprovalsPanel from '@/app/components/approvalsPanel';
@@ -272,7 +273,7 @@ const PLANET_FRAG = `
     float fres = pow(1.0 - max(dot(N, V), 0.0), 3.0);
     vec3 atmo = mix(uColor, vec3(0.6, 0.8, 1.0), 0.5) * fres * (0.25 + 0.75 * max(ndl + 0.3, 0.0));
 
-    gl_FragColor = vec4(ambient + lit + atmo * 0.6, 1.0);
+    gl_FragColor = vec4(ambient + lit + atmo * 0.15, 1.0);
   }
 `;
 
@@ -287,7 +288,7 @@ const ATMO_FRAG = `
     float rim = pow(max(0.0, 0.75 - dot(N, V)), 2.5);
     float sunSide = smoothstep(-0.4, 0.5, dot(N, L));
     vec3 c = mix(uColor, vec3(0.6, 0.85, 1.0), 0.5);
-    gl_FragColor = vec4(c, rim * sunSide * 1.6);
+    gl_FragColor = vec4(c, rim * sunSide * 0.45);
   }
 `;
 
@@ -373,6 +374,8 @@ function Planet({
           </mesh>
         </group>
 
+        {!isSelected &&(
+
         <Billboard position={[0, size + 0.9, 0]}>
           <RoundedBox args={[pillW, 0.95, 0.02]} radius={0.47} smoothness={4} renderOrder={10}>
             <meshBasicMaterial color="#06111c" transparent opacity={hovered || isSelected ? 0.88 : 0.6} depthWrite={false} />
@@ -396,6 +399,7 @@ function Planet({
             {club.name}
           </Text>
         </Billboard>
+)}
       </group>
     </group>
   );
@@ -412,6 +416,7 @@ export default function DashboardPage() {
   const [selectedClubId, setSelectedClubId] = useState<string | null>(null);
   const planetRefs = useRef<Record<string, THREE.Group | null>>({});
   const controlsRef = useRef<OrbitControlsImpl | null>(null);
+  const selectedClub = clubs.find((c) => c.id === selectedClubId) ?? null;
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -428,6 +433,30 @@ export default function DashboardPage() {
       setClubs(snap.docs.map((d) => ({ id: d.id, ...d.data() }) as Club))
     );
   }, [profile]);
+
+  const spacedClubs = useMemo(() => {
+    const byRing: Record<number, Club[]> = {};
+    for (const c of clubs) {
+      if (!byRing[c.ring]) byRing[c.ring] = [];
+      byRing[c.ring].push(c);
+    }
+    const result: Club[] = [];
+    for (const ringKey of Object.keys(byRing)) {
+      const ringIndex = Number(ringKey);
+      const group = [...byRing[ringIndex]].sort((a, b) => a.id.localeCompare(b.id));
+      const step = (Math.PI * 2) / group.length;
+      const ringOffset = ringIndex * 0.85;
+
+      group.forEach((club, i) => {
+        result.push({
+          ...club,
+          angle: ringOffset + i * step,
+        });
+      });
+    }
+
+    return result;
+  }, [clubs]);
 
   useEffect(() => {
     return onAuthStateChanged(auth, async (u) => {
@@ -490,7 +519,8 @@ export default function DashboardPage() {
           {RINGS.map((r) => (
             <Ring key={r} radius={r} />
           ))}
-          {clubs.map((c) => (
+         
+          {spacedClubs.map((c) => (
             <Planet
               key={c.id}
               club={c}
@@ -501,7 +531,17 @@ export default function DashboardPage() {
               }}
             />
           ))}
+          
         </SpaceBackground>
+        {selectedClub && auth.currentUser && (
+  <ClubOverlay
+    club={selectedClub}
+    userId={auth.currentUser.uid}
+    userName={profile.name}
+    collapsed={collapsed}
+    onClose={() => setSelectedClubId(null)}
+  />
+)}
       </div>
 
       <Sidebar

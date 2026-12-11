@@ -1,0 +1,309 @@
+.ov-layer {
+    position: fixed;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 8;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    padding: 22px;
+    gap: 20px;
+    pointer-events: none;
+    transition: left 0.25s ease;
+    color: #F5F7F3;
+    font-family: 'Space Grotesk', sans-serif;
+  }
+  
+  .ov-glass {
+    pointer-events: auto;
+    background:
+      radial-gradient(80% 50% at 0% 0%, rgba(71, 120, 118, 0.24), transparent),
+      linear-gradient(160deg, rgba(10, 33, 51, 0.78), rgba(5, 13, 22, 0.86));
+    border: 1px solid rgba(233, 235, 203, 0.16);
+    border-radius: 18px;
+    -webkit-backdrop-filter: blur(14px) saturate(140%);
+    backdrop-filter: blur(14px) saturate(140%);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 18px 40px -16px rgba(0, 0, 0, 0.75);
+  }
+  .ov-left {
+    width: min(320px, 100%);
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  
+  .ov-back {
+    pointer-events: auto;
+    align-self: flex-start;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 14px;
+    border-radius: 999px;
+    border: 1px solid rgba(233, 235, 203, 0.18);
+    background: rgba(5, 13, 22, 0.72);
+    -webkit-backdrop-filter: blur(12px);
+    backdrop-filter: blur(12px);
+    color: #F5F7F3;
+    font: inherit;
+    font-size: 13.5px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background 0.2s, border-color 0.2s;
+  }
+  .ov-back:hover {
+    background: rgba(27, 145, 206, 0.2);
+    border-color: rgba(27, 145, 206, 0.5);
+  }
+  
+  .ov-info {
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  
+  .ov-club-badge {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .ov-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+  }
+  .ov-eyebrow {
+    font-size: 11px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: #E9EBCB;
+    opacity: 0.75;
+  }
+  
+  .ov-title {
+    margin: 0;
+    font-family: 'Electrolize', sans-serif;
+    font-size: 28px;
+    font-weight: 700;
+    line-height: 1.15;
+    letter-spacing: -0.01em;
+  }
+  
+  .ov-desc {
+    margin: 0;
+    font-size: 14px;
+    line-height: 1.5;
+    color: rgba(245, 247, 243, 0.76);
+  }
+  .ov-meta-box {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 12px 14px;
+    border-radius: 14px;
+    background: rgba(233, 235, 203, 0.06);
+    border: 1px solid rgba(233, 235, 203, 0.14);
+  }
+  .ov-meta-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .ov-meta-icon {
+    color: #5db8ec;
+    flex-shrink: 0;
+  }
+  .ov-meta-label {
+    display: block;
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: #E9EBCB;
+    opacity: 0.7;
+  }
+  .ov-meta-row b {
+    font-size: 14px;
+    font-weight: 500;
+  }
+  .ov-meta-divider {
+    height: 1px;
+    background: rgba(233, 235, 203, 0.12);
+  }
+  
+  /* Join Button */
+  .ov-btn {
+    width: 100%;
+    height: 42px;
+    border-radius: 999px;
+    border: 1px solid transparent;
+    font: inherit;
+    font-size: 14.5px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background 0.2s;
+  }
+  .ov-btn.primary {
+    background: #1B91CE;
+    color: #fff;
+  }
+  .ov-btn.primary:hover:not(:disabled) {
+    background: #1783BB;
+  }
+  .ov-btn.pending {
+    background: rgba(233, 235, 203, 0.08);
+    border-color: rgba(233, 235, 203, 0.2);
+    color: #E9EBCB;
+    cursor: default;
+  }
+  .ov-joined-pill {
+    text-align: center;
+    padding: 10px 12px;
+    border-radius: 12px;
+    font-size: 13px;
+    font-weight: 600;
+    background: rgba(27, 145, 206, 0.16);
+    border: 1px solid rgba(27, 145, 206, 0.45);
+    color: #8fd0f5;
+  }
+  
+  /* Right Column: Events + Calendar */
+  .ov-right {
+    width: min(310px, 100%);
+    max-height: calc(100vh - 44px);
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    overflow-y: auto;
+  }
+  
+  .ov-events,
+  .ov-calendar {
+    padding: 18px;
+  }
+  
+  .ov-section-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 12px;
+  }
+  .ov-section-head h2 {
+    margin: 0;
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    font-family: 'Electrolize', sans-serif;
+    font-size: 16px;
+    font-weight: 700;
+  }
+  .ov-section-head span {
+    font-size: 12px;
+    color: #E9EBCB;
+    opacity: 0.75;
+  }
+  
+  .ov-lock-note {
+    margin: 0 0 10px;
+    padding: 7px 10px;
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    color: #E9EBCB;
+    background: rgba(233, 235, 203, 0.07);
+  }
+  
+  .ov-event-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .ov-event-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 10px 12px;
+    border-radius: 12px;
+    background: rgba(233, 235, 203, 0.05);
+    border: 1px solid rgba(233, 235, 203, 0.1);
+  }
+  .ov-event-info {
+    min-width: 0;
+  }
+  .ov-event-info b {
+    display: block;
+    font-size: 14px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .ov-event-info span {
+    font-size: 12px;
+    opacity: 0.68;
+  }
+  
+  .ov-rsvp-btn {
+    flex-shrink: 0;
+    padding: 6px 12px;
+    border-radius: 999px;
+    border: 1px solid rgba(27, 145, 206, 0.5);
+    background: rgba(27, 145, 206, 0.18);
+    color: #fff;
+    font: inherit;
+    font-size: 12.5px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .ov-rsvp-btn.is-going {
+    background: #1B91CE;
+    border-color: #1B91CE;
+  }
+  .ov-rsvp-btn:disabled {
+    opacity: 0.35;
+    cursor: not-allowed;
+  }
+  
+  .ov-empty {
+    margin: 0;
+    font-size: 13px;
+    opacity: 0.6;
+  }
+  .ov-cal-weekdays,
+  .ov-cal-grid {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 4px;
+    text-align: center;
+  }
+  .ov-cal-weekdays {
+    margin-bottom: 6px;
+    font-size: 11px;
+    color: #E9EBCB;
+    opacity: 0.65;
+  }
+  .ov-cal-cell {
+    aspect-ratio: 1;
+    display: grid;
+    place-items: center;
+    font-size: 12.5px;
+    border-radius: 8px;
+    color: rgba(245, 247, 243, 0.8);
+  }
+  .ov-cal-cell.is-today {
+    background: rgba(27, 145, 206, 0.25);
+    border: 1px solid rgba(27, 145, 206, 0.6);
+    font-weight: 700;
+    color: #fff;
+  }
+  .ov-cal-cell.has-event {
+    background: rgba(233, 235, 203, 0.16);
+    color: #E9EBCB;
+    font-weight: 700;
+  }

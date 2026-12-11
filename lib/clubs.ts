@@ -10,4 +10,6 @@ export type Club = {
   angle: number;
   createdBy: string;
   leaderIds: string[];
+  meetingTime: string;
+  location: string
 };

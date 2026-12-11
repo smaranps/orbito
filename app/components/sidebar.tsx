@@ -6,7 +6,8 @@ import { PanelLeftClose, PanelLeftOpen } from 'lucide-react';
 
 
 
-export type NavId = 'system' | 'events' | 'messages' | 'manage' | 'approvals';
+export type NavId = 'system' | 
+'events' | 'messages' | 'manage' | 'approvals';
 
 type Props = {
   name: string;
@@ -42,7 +43,7 @@ export default function Sidebar({ name, photoURL,collapsed, schoolName, roleLabe
     { id: 'messages', label: 'Messages' },
   ];
   if (roleKey === 'staff' || roleKey === 'owner') {
-    items.push({ id: 'manage', label: 'Manage clubs' });
+    items.push({ id: 'manage', label: 'Add Clubs' });
     items.push({ id: 'approvals', label: 'Approvals' });
   }
   const CIRC = 2 * Math.PI * 52;

@@ -24,7 +24,7 @@ const stars = [
 const style: Record<string, CSSProperties> = {
   page: { minHeight: '100svh', display: 'grid', placeItems: 'center', padding: '48px 24px', background: '#06111c', backgroundImage: stars, color: '#F5F7F3', fontFamily: font },
   wrap: { width: '100%', maxWidth: 420, textAlign: 'center' },
-  title: { margin: '28px 0 0', fontFamily: "'Tomorrow', sans-serif", fontWeight: 700, fontSize: 'clamp(28px, 6vw, 38px)', lineHeight: 1.1, letterSpacing: '-0.03em' },
+  title: { margin: '38px 50 0', fontFamily: "'Tomorrow', sans-serif", fontWeight: 700, fontSize: 'clamp(28px, 6vw, 38px)', lineHeight: 1.1, letterSpacing: '-0.03em' },
   text: { margin: '14px 0 0', fontSize: 16, lineHeight: 1.55, color: 'rgba(245,247,243,.75)' },
   school: { display: 'inline-block', margin: '18px 0 0', padding: '6px 16px', borderRadius: 999, border: '1px solid rgba(233,235,203,.25)', background: 'rgba(233,235,203,.06)', color: '#E9EBCB', fontSize: 14, fontWeight: 700 },
   btn: { width: '100%', height: 48, marginTop: 28, border: '1px solid rgba(233,235,203,.3)', borderRadius: 999, background: 'transparent', color: '#F5F7F3', fontFamily: font, fontSize: 15, fontWeight: 700, cursor: 'pointer' },
@@ -79,7 +79,7 @@ export default function PendingPage() {
     <main style={style.page}>
       <style>{`
         @import url('https://fonts.googleapis.com/css2?family=Tomorrow:wght@600;700&family=Space+Grotesk:wght@400;500;700&display=swap');
-        .pd-orbit { position: relative; width: 120px; height: 120px; margin: 0 auto; }
+        .pd-orbit { position: relative; width: 120px; height: 120px; margin: 0 auto; margin-top: 10px; }
         .pd-orbit i { position: absolute; inset: 0; border: 1px solid rgba(233,235,203,.25); border-radius: 50%; animation: pd-spin 9s linear infinite; }
         .pd-orbit i::after { content: ''; position: absolute; top: -5px; left: 50%; width: 10px; height: 10px; margin-left: -5px; border-radius: 50%; background: #E9EBCB; box-shadow: 0 0 14px rgba(233,235,203,.8); }
         .pd-orbit b { position: absolute; top: 50%; left: 50%; width: 38px; height: 38px; margin: -19px 0 0 -19px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #F5F7F3, #E9EBCB 30%, #1B91CE 80%); box-shadow: 0 0 40px rgba(27,145,206,.55); }
