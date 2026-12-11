@@ -13,7 +13,7 @@ import {
   setDoc,
   updateDoc,
 } from 'firebase/firestore';
-import { db } from '@/lib/firebase';
+import { db,auth } from '@/lib/firebase';
 import type { Club } from '@/lib/clubs';
 import { ArrowLeft, Calendar as CalendarIcon, Clock, Lock, MapPin } from 'lucide-react';
 import './overlay.css';
@@ -50,22 +50,26 @@ export default function ClubOverlay({ club, userId, userName, collapsed, onClose
       }
     });
   }, [club.id, userId]);
-
-  // 2. Listen to this club's events
   useEffect(() => {
-    const eventsRef = collection(db, 'clubs', club.id, 'events');
-    const q = query(eventsRef, orderBy('date', 'asc'));
+    if (!club.id || !userId) return;
+
+    const memberRef = doc(db, 'clubs', club.id, 'members', userId);
     return onSnapshot(
-      q,
+      memberRef,
       (snap) => {
-        setEvents(snap.docs.map((d) => ({ id: d.id, ...d.data() }) as ClubEvent));
+        if (!snap.exists()) {
+          setMemberStatus('none');
+        } else {
+          const status = snap.data()?.status;
+          setMemberStatus(status === 'approved' ? 'approved' : 'pending');
+        }
       },
-      () => {
-        // Fallback if events subcollection doesn't exist yet
-        setEvents([]);
+      (err) => {
+        console.error('Membership listener error:', err);
+        setMemberStatus('none');
       }
     );
-  }, [club.id]);
+  }, [club.id, userId]);
 
   // Request to join the club
   const handleRequestJoin = async () => {

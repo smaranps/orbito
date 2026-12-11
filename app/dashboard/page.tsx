@@ -18,6 +18,7 @@ import ClubOverlay from '../components/overlay';
 import { Billboard, RoundedBox, Text, OrbitControls } from '@react-three/drei';
 import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib';
 import ApprovalsPanel from '@/app/components/approvalsPanel';
+import ClubSettingsModal from '../components/clubSettings';
 
 const SpaceBackground = dynamic(() => import('@/app/components/spaceBackground'), { ssr: false });
 type Profile = { name: string; email: string; photoURL: string | null; schoolId: string };
@@ -566,6 +567,16 @@ export default function DashboardPage() {
           onClose={() => setTab('system')}
         />
       )}
+     {tab === 'trash' && canCreateClubs && (
+  <ClubSettingsModal
+    clubs={clubs}
+    initialClubId={selectedClubId}
+    onClose={() => setTab('system')}
+    onDeleted={(deletedId) => {
+      if (selectedClubId === deletedId) setSelectedClubId(null);
+    }}
+  />
+)}
       {tab === 'approvals' && school?.roleKey === 'owner' && (
         <ApprovalsPanel schoolId={profile.schoolId} onClose={() => setTab('system')} />
       )}
