@@ -2,9 +2,11 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import {
+  addDoc,
   arrayRemove,
   arrayUnion,
   collection,
+  deleteDoc,
   doc,
   onSnapshot,
   orderBy,
@@ -13,9 +15,10 @@ import {
   setDoc,
   updateDoc,
 } from 'firebase/firestore';
-import { db,auth } from '@/lib/firebase';
+import ClubRequests from '@/app/components/clubRequests';
+import { db } from '@/lib/firebase';
 import type { Club } from '@/lib/clubs';
-import { ArrowLeft, Calendar as CalendarIcon, Clock, Lock, MapPin } from 'lucide-react';
+import { ArrowLeft, Calendar as CalendarIcon, Clock, Lock, MapPin, Plus, Trash2, X } from 'lucide-react';
 import './overlay.css';
 
 export type ClubEvent = {
@@ -25,6 +28,7 @@ export type ClubEvent = {
   time?: string;
   location?: string;
   rsvpIds?: string[];
+  
 };
 
 type Props = {
@@ -32,37 +36,30 @@ type Props = {
   userId: string;
   userName: string;
   collapsed: boolean;
+  canManage: boolean; 
   onClose: () => void;
+  canApprove: boolean;
 };
 
-export default function ClubOverlay({ club, userId, userName, collapsed, onClose }: Props) {
+const EMPTY_DRAFT = { title: '', date: '', time: '', location: '' };
+
+export default function ClubOverlay({ club, userId, userName, collapsed, canManage,canApprove, onClose }: Props) {
   const [memberStatus, setMemberStatus] = useState<'none' | 'pending' | 'approved'>('none');
   const [requesting, setRequesting] = useState(false);
   const [events, setEvents] = useState<ClubEvent[]>([]);
-  useEffect(() => {
-    const memberRef = doc(db, 'clubs', club.id, 'members', userId);
-    return onSnapshot(memberRef, (snap) => {
-      if (!snap.exists()) {
-        setMemberStatus('none');
-      } else {
-        const status = snap.data()?.status;
-        setMemberStatus(status === 'approved' ? 'approved' : 'pending');
-      }
-    });
-  }, [club.id, userId]);
+
+  const [showForm, setShowForm] = useState(false);
+  const [draft, setDraft] = useState(EMPTY_DRAFT);
+  const [saving, setSaving] = useState(false);
+  const [formError, setFormError] = useState('');
   useEffect(() => {
     if (!club.id || !userId) return;
-
     const memberRef = doc(db, 'clubs', club.id, 'members', userId);
     return onSnapshot(
       memberRef,
       (snap) => {
-        if (!snap.exists()) {
-          setMemberStatus('none');
-        } else {
-          const status = snap.data()?.status;
-          setMemberStatus(status === 'approved' ? 'approved' : 'pending');
-        }
+        if (!snap.exists()) setMemberStatus('none');
+        else setMemberStatus(snap.data()?.status === 'approved' ? 'approved' : 'pending');
       },
       (err) => {
         console.error('Membership listener error:', err);
@@ -70,8 +67,16 @@ export default function ClubOverlay({ club, userId, userName, collapsed, onClose
       }
     );
   }, [club.id, userId]);
+  useEffect(() => {
+    if (!club.id) return;
+    const q = query(collection(db, 'clubs', club.id, 'events'), orderBy('date', 'asc'));
+    return onSnapshot(
+      q,
+      (snap) => setEvents(snap.docs.map((d) => ({ id: d.id, ...d.data() }) as ClubEvent)),
+      (err) => console.error('Events listener error:', err)
+    );
+  }, [club.id]);
 
-  // Request to join the club
   const handleRequestJoin = async () => {
     if (memberStatus !== 'none' || requesting) return;
     setRequesting(true);
@@ -88,15 +93,51 @@ export default function ClubOverlay({ club, userId, userName, collapsed, onClose
     }
   };
 
-  // Toggle RSVP (only available once memberStatus === 'approved')
+  const isMember = memberStatus === 'approved';
+  const canRsvp = isMember || canManage;
+
   const toggleRsvp = async (event: ClubEvent) => {
-    if (memberStatus !== 'approved') return;
+    if (!canRsvp) return;
     const isGoing = event.rsvpIds?.includes(userId) ?? false;
-    const eventRef = doc(db, 'clubs', club.id, 'events', event.id);
-    await updateDoc(eventRef, {
+    await updateDoc(doc(db, 'clubs', club.id, 'events', event.id), {
       rsvpIds: isGoing ? arrayRemove(userId) : arrayUnion(userId),
     });
   };
+  const handleCreateEvent = async () => {
+    if (!canManage || saving) return;
+    const title = draft.title.trim();
+    if (!title || !draft.date) {
+      setFormError('Title and date are required.');
+      return;
+    }
+    setSaving(true);
+    setFormError('');
+    try {
+      await addDoc(collection(db, 'clubs', club.id, 'events'), {
+        title,
+        date: draft.date,
+        time: draft.time || null,
+        location: draft.location.trim() || null,
+        rsvpIds: [],
+        createdBy: userId,
+        createdAt: serverTimestamp(),
+      });
+      setDraft(EMPTY_DRAFT);
+      setShowForm(false);
+    } catch (e) {
+      console.error(e);
+      setFormError('Could not create event. Check your permissions.');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleDeleteEvent = async (ev: ClubEvent) => {
+    if (!canManage) return;
+    if (!window.confirm(`Delete "${ev.title}"?`)) return;
+    await deleteDoc(doc(db, 'clubs', club.id, 'events', ev.id));
+  };
+
   const calendar = useMemo(() => {
     const now = new Date();
     const year = now.getFullYear();
@@ -122,14 +163,10 @@ export default function ClubOverlay({ club, userId, userName, collapsed, onClose
     return { monthLabel, cells, today: now.getDate(), eventDays };
   }, [events]);
 
-  const isMember = memberStatus === 'approved';
+  const todayStr = new Date().toISOString().slice(0, 10);
 
   return (
-    <div
-      className="ov-layer"
-      style={{ left: collapsed ? 72 : '30%' }}
-      aria-label={`${club.name} details`}
-    >
+    <div className="ov-layer" style={{ left: collapsed ? 72 : '30%' }} aria-label={`${club.name} details`}>
       <div className="ov-left">
         <button type="button" className="ov-back" onClick={onClose}>
           <ArrowLeft size={16} />
@@ -138,12 +175,10 @@ export default function ClubOverlay({ club, userId, userName, collapsed, onClose
 
         <section className="ov-glass ov-info">
           <div className="ov-club-badge">
-          
             <span className="ov-eyebrow">Club</span>
           </div>
 
           <h1 className="ov-title">{club.name}</h1>
-
           {club.description && <p className="ov-desc">{club.description}</p>}
 
           <div className="ov-meta-box">
@@ -154,9 +189,7 @@ export default function ClubOverlay({ club, userId, userName, collapsed, onClose
                 <b>{club.meetingTime || 'TBA'}</b>
               </div>
             </div>
-
             <div className="ov-meta-divider" />
-
             <div className="ov-meta-row">
               <MapPin size={16} className="ov-meta-icon" />
               <div>
@@ -165,36 +198,94 @@ export default function ClubOverlay({ club, userId, userName, collapsed, onClose
               </div>
             </div>
           </div>
+
           <div className="ov-join-wrap">
-            {memberStatus === 'none' && (
-              <button
-                type="button"
-                className="ov-btn primary"
-                onClick={handleRequestJoin}
-                disabled={requesting}
-              >
-                {requesting ? 'Sending request…' : 'Request to join'}
-              </button>
-            )}
-            {memberStatus === 'pending' && (
-              <button type="button" className="ov-btn pending" disabled>
-                Request pending approval
-              </button>
-            )}
-            {memberStatus === 'approved' && (
-              <div className="ov-joined-pill">✓ Club Member • RSVP Unlocked</div>
+            {canManage ? (
+              <div className="ov-joined-pill">★ You are allowed to manage this club</div>
+            ) : (
+              <>
+                {memberStatus === 'none' && (
+                  <button type="button" className="ov-btn primary" onClick={handleRequestJoin} disabled={requesting}>
+                    {requesting ? 'Sending request…' : 'Request to join'}
+                  </button>
+                )}
+                {memberStatus === 'pending' && (
+                  <button type="button" className="ov-btn pending" disabled>
+                    Request pending approval
+                  </button>
+                )}
+                {memberStatus === 'approved' && (
+                  <div className="ov-joined-pill">Club Member</div>
+                )}
+              </>
             )}
           </div>
         </section>
       </div>
+
       <aside className="ov-right">
+      {canApprove && <ClubRequests clubId={club.id} approverId={userId} />}
         <section className="ov-glass ov-events">
           <div className="ov-section-head">
             <h2>Upcoming Events</h2>
-            <span>{events.length}</span>
+            <div className="ov-head-actions">
+              <span>{events.length}</span>
+              {canManage && (
+                <button
+                  type="button"
+                  className="ov-icon-btn"
+                  onClick={() => {
+                    setShowForm((s) => !s);
+                    setFormError('');
+                  }}
+                  aria-label={showForm ? 'Cancel new event' : 'Create event'}
+                  title={showForm ? 'Cancel' : 'Create event'}
+                >
+                  {showForm ? <X size={15} /> : <Plus size={15} />}
+                </button>
+              )}
+            </div>
           </div>
 
-          {!isMember && (
+          {canManage && showForm && (
+            <div className="ov-form">
+              <input
+                className="ov-input"
+                placeholder="Event title"
+                maxLength={80}
+                value={draft.title}
+                onChange={(e) => setDraft({ ...draft, title: e.target.value })}
+              />
+              <div className="ov-form-row">
+                <input
+                  className="ov-input"
+                  type="date"
+                  min={todayStr}
+                  value={draft.date}
+                  onChange={(e) => setDraft({ ...draft, date: e.target.value })}
+                />
+                <input
+                  className="ov-input"
+                  type="time"
+                  value={draft.time}
+                  onChange={(e) => setDraft({ ...draft, time: e.target.value })}
+                />
+              </div>
+              <input
+                className="ov-input"
+                placeholder="Location (optional)"
+                maxLength={60}
+                value={draft.location}
+                onChange={(e) => setDraft({ ...draft, location: e.target.value })}
+              />
+              {formError && <p className="ov-form-error">{formError}</p>}
+              <button type="button" className="ov-btn primary ov-btn-sm" onClick={handleCreateEvent} disabled={saving}>
+                {saving ? 'Creating…' : 'Create event'}
+              </button>
+            </div>
+          )}
+
+          {!canRsvp && (
             <p className="ov-lock-note">
               <Lock size={13} /> Join this club to RSVP to events
             </p>
@@ -211,17 +302,32 @@ export default function ClubOverlay({ club, userId, userName, collapsed, onClose
                       <span>
                         {ev.date}
                         {ev.time ? ` • ${ev.time}` : ''}
+                        {ev.location ? ` • ${ev.location}` : ''}
                       </span>
+                      {canManage && <span className="ov-rsvp-count">{ev.rsvpIds?.length ?? 0} going</span>}
                     </div>
-                    <button
-                      type="button"
-                      className={`ov-rsvp-btn${isGoing ? ' is-going' : ''}`}
-                      disabled={!isMember}
-                      onClick={() => toggleRsvp(ev)}
-                      title={!isMember ? 'Join club to RSVP' : undefined}
-                    >
-                      {isGoing ? 'Going' : 'RSVP'}
-                    </button>
+                    <div className="ov-event-actions">
+                      <button
+                        type="button"
+                        className={`ov-rsvp-btn${isGoing ? ' is-going' : ''}`}
+                        disabled={!canRsvp}
+                        onClick={() => toggleRsvp(ev)}
+                        title={!canRsvp ? 'Join club to RSVP' : undefined}
+                      >
+                        {isGoing ? 'Going' : 'RSVP'}
+                      </button>
+                      {canManage && (
+                        <button
+                          type="button"
+                          className="ov-icon-btn danger"
+                          onClick={() => handleDeleteEvent(ev)}
+                          aria-label={`Delete ${ev.title}`}
+                          title="Delete event"
+                        >
+                          <Trash2 size={14} />
+                        </button>
+                      )}
+                    </div>
                   </li>
                 );
               })}
@@ -237,13 +343,11 @@ export default function ClubOverlay({ club, userId, userName, collapsed, onClose
               <CalendarIcon size={15} /> {calendar.monthLabel}
             </h2>
           </div>
-
           <div className="ov-cal-weekdays">
             {['S', 'M', 'T', 'W', 'T', 'F', 'S'].map((d, idx) => (
               <span key={idx}>{d}</span>
             ))}
           </div>
-
           <div className="ov-cal-grid">
             {calendar.cells.map((day, idx) => {
               if (!day) return <span key={idx} className="ov-cal-cell is-blank" />;

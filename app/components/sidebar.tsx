@@ -45,8 +45,8 @@ export default function Sidebar({ name, photoURL,collapsed, schoolName, roleLabe
   ];
   if (roleKey === 'staff' || roleKey === 'owner') {
     items.push({ id: 'manage', label: 'Add Clubs' });
-    items.push({ id: 'trash', label: 'Club Settings' });
     items.push({ id: 'approvals', label: 'Approvals' });
+    items.push({ id: 'trash', label: 'Club Settings' });
   }
   const CIRC = 2 * Math.PI * 52;
 

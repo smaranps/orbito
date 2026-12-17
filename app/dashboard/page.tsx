@@ -418,7 +418,14 @@ export default function DashboardPage() {
   const planetRefs = useRef<Record<string, THREE.Group | null>>({});
   const controlsRef = useRef<OrbitControlsImpl | null>(null);
   const selectedClub = clubs.find((c) => c.id === selectedClubId) ?? null;
-
+  const isSchoolAdmin = school?.roleKey === 'owner' || school?.roleKey === 'staff';
+  const uid = auth.currentUser?.uid;
+  const isOwner = school?.roleKey === 'owner';
+  const editableClubs = clubs.filter((c) => isOwner || c.createdBy === uid);
+  const canApproveMembers = !!selectedClub && (isOwner || selectedClub.createdBy === uid);
+  const canManageClub =
+  !!selectedClub &&
+  (isSchoolAdmin || (selectedClub.leaderIds ?? []).includes(auth.currentUser?.uid ?? ''));
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') setSelectedClubId(null);
@@ -540,6 +547,8 @@ export default function DashboardPage() {
     userId={auth.currentUser.uid}
     userName={profile.name}
     collapsed={collapsed}
+    canManage={canManageClub} 
+    canApprove={canApproveMembers}
     onClose={() => setSelectedClubId(null)}
   />
 )}
@@ -569,7 +578,7 @@ export default function DashboardPage() {
       )}
      {tab === 'trash' && canCreateClubs && (
   <ClubSettingsModal
-    clubs={clubs}
+    clubs={editableClubs}
     initialClubId={selectedClubId}
     onClose={() => setTab('system')}
     onDeleted={(deletedId) => {
