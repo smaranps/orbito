@@ -212,7 +212,7 @@ const PLANET_VERT = `
 const PLANET_FRAG = `
   uniform vec3 uColor;
   uniform float uSeed;
-  uniform float uGas;
+  uniform float uType; // 0 terran, 1 gas, 2 ringed gas, 3 lava, 4 desert
   varying vec3 vObjPos;
   varying vec3 vWorldNormal;
   varying vec3 vWorldPos;
@@ -239,28 +239,52 @@ const PLANET_FRAG = `
   void main() {
     vec3 p = normalize(vObjPos);
     vec3 sp = p * 1.6 + uSeed * 10.0;
-
     vec3 base = uColor;
     vec3 dark = base * 0.35;
     vec3 light = mix(base, vec3(1.0), 0.55);
     vec3 col;
+    vec3 emissive = vec3(0.0);
 
-    if (uGas > 0.5) {
-      float warp = fbm(sp * vec3(1.5, 4.0, 1.5)) * 1.2;
-      float bands = sin((p.y + warp * 0.25) * 14.0 + uSeed * 6.0) * 0.5 + 0.5;
+    bool isTerran = uType < 0.5;
+    bool isGas    = uType > 0.5 && uType < 2.5;
+    bool isLava   = uType > 2.5 && uType < 3.5;
+
+    if (isGas) {
+      float ringed = step(1.5, uType);
+      float freq = mix(14.0, 9.0, ringed);
+      float warp = fbm(sp * vec3(1.5, 4.0, 1.5)) * mix(1.2, 0.6, ringed);
+      float bands = sin((p.y + warp * 0.25) * freq + uSeed * 6.0) * 0.5 + 0.5;
       float fine = fbm(vec3(p.x * 2.0, p.y * 18.0, p.z * 2.0) + uSeed);
       float t = clamp(bands * 0.65 + fine * 0.45, 0.0, 1.0);
       col = mix(dark, light, t);
-    } else {
+    } else if (isTerran) {
       float h = fbm(sp * 1.4);
       float detail = fbm(sp * 6.0);
-      float land = smoothstep(0.46, 0.56, h);
-      vec3 sea = base * 0.30 + vec3(0.0, 0.02, 0.06);
-      vec3 ground = mix(base * 0.85, light, smoothstep(0.55, 0.75, h + detail * 0.15));
+      float land = smoothstep(0.48, 0.54, h);
+      vec3 sea = mix(vec3(0.02, 0.10, 0.32), vec3(0.05, 0.35, 0.55), smoothstep(0.3, 0.48, h));
+      vec3 ground = mix(vec3(0.12, 0.38, 0.15), vec3(0.45, 0.36, 0.22), smoothstep(0.55, 0.72, h + detail * 0.2));
       col = mix(sea, ground, land);
-      col *= 0.85 + detail * 0.3;
+      col = mix(col, base, 0.12);
+      float cloud = smoothstep(0.55, 0.8, fbm(sp * 2.5 + uSeed * 5.0));
+      col = mix(col, vec3(1.0), cloud * 0.8);
       float ice = smoothstep(0.82, 0.95, abs(p.y) + (h - 0.5) * 0.25);
       col = mix(col, vec3(0.93, 0.96, 1.0), ice);
+    } else if (isLava) {
+      float d = fbm(sp * 6.0);
+      vec3 rock = mix(vec3(0.05, 0.03, 0.03), vec3(0.22, 0.11, 0.07), d);
+      col = mix(rock, base * 0.25, 0.25);
+      float crack = 1.0 - smoothstep(0.0, 0.06, abs(fbm(sp * 3.0 + 5.0) - 0.5));
+      emissive = mix(vec3(0.9, 0.2, 0.02), vec3(1.0, 0.8, 0.2), d) * crack * 1.4;
+    } else {
+      // desert
+      float h = fbm(sp * 1.2);
+      float d = fbm(sp * 8.0);
+      vec3 sand = mix(vec3(0.55, 0.30, 0.15), vec3(0.85, 0.60, 0.35), h);
+      sand = mix(sand, base, 0.2);
+      float streak = fbm(vec3(sp.x * 6.0, sp.y * 1.5, sp.z * 6.0));
+      col = mix(sand * 0.7, sand * 1.15, streak);
+      col *= 0.85 + d * 0.3;
+      col = mix(col, vec3(0.93, 0.96, 1.0), smoothstep(0.9, 0.97, abs(p.y)));
     }
 
     vec3 N = normalize(vWorldNormal);
@@ -274,7 +298,31 @@ const PLANET_FRAG = `
     float fres = pow(1.0 - max(dot(N, V), 0.0), 3.0);
     vec3 atmo = mix(uColor, vec3(0.6, 0.8, 1.0), 0.5) * fres * (0.25 + 0.75 * max(ndl + 0.3, 0.0));
 
-    gl_FragColor = vec4(ambient + lit + atmo * 0.15, 1.0);
+    gl_FragColor = vec4(ambient + lit + atmo * 0.15 + emissive, 1.0);
+  }
+`;
+
+const RING_VERT = `
+  varying float vR;
+  void main() {
+    vR = length(position.xy);
+    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+  }
+`;
+const RING_FRAG = `
+  uniform vec3 uColor;
+  uniform float uInner;
+  uniform float uOuter;
+  uniform float uSeed;
+  varying float vR;
+  void main() {
+    float t = (vR - uInner) / (uOuter - uInner);
+    float bands = 0.5 + 0.5 * sin(t * 70.0 + uSeed * 20.0) * sin(t * 23.0 + uSeed * 5.0);
+    float gap = 1.0 - smoothstep(0.0, 0.03, abs(t - 0.58)) * -1.0; // soft gap
+    gap = smoothstep(0.0, 0.04, abs(t - 0.58));
+    float edge = smoothstep(0.0, 0.06, t) * smoothstep(1.0, 0.9, t);
+    vec3 c = mix(uColor, vec3(0.95, 0.9, 0.8), 0.6) * (0.6 + bands * 0.5);
+    gl_FragColor = vec4(c, edge * gap * (0.25 + bands * 0.55));
   }
 `;
 
@@ -298,7 +346,12 @@ function seedFromId(id: string) {
   for (let i = 0; i < id.length; i++) h = (h * 31 + id.charCodeAt(i)) >>> 0;
   return h;
 }
-
+const PLANET_TYPES = ['terran', 'gas', 'ringed', 'lava', 'desert'] as const;
+type PlanetType = (typeof PLANET_TYPES)[number];
+function planetTypeFor(club: { id: string; planetType?: PlanetType }): PlanetType {
+  if (club.planetType && PLANET_TYPES.includes(club.planetType)) return club.planetType;
+  return PLANET_TYPES[(seedFromId(club.id) >>> 3) % PLANET_TYPES.length];
+}
 function Planet({
   club,
   isSelected,
@@ -310,32 +363,44 @@ function Planet({
   onSelect: () => void;
   registerRef: (el: THREE.Group | null) => void;
 }) {
+  
+
   const group = useRef<THREE.Group>(null);
   const spin = useRef<THREE.Mesh>(null);
   const [hovered, setHovered] = useState(false);
   const [textW, setTextW] = useState(3);
-
   const seed = useMemo(() => seedFromId(club.id), [club.id]);
-  const isGas = seed % 4 === 0;
+  const type = useMemo(() => planetTypeFor(club as any), [club]);
+  const typeIndex = PLANET_TYPES.indexOf(type);
+  const isGas = type === 'gas' || type === 'ringed';
   const tilt = ((seed % 40) - 20) * (Math.PI / 180);
 
   const uniforms = useMemo(
     () => ({
       uColor: { value: new THREE.Color(club.color) },
       uSeed: { value: (seed % 1000) / 1000 },
-      uGas: { value: isGas ? 1 : 0 },
+      uType: { value: typeIndex },
     }),
-    [club.color, seed, isGas]
+    [club.color, seed, typeIndex]
   );
   const atmoUniforms = useMemo(() => ({ uColor: { value: new THREE.Color(club.color) } }), [club.color]);
 
+  const size = isGas ? 1.9 : 1.5;
+  const ringUniforms = useMemo(
+    () => ({
+      uColor: { value: new THREE.Color(club.color) },
+      uInner: { value: size * 1.35 },
+      uOuter: { value: size * 2.3 },
+      uSeed: { value: (seed % 1000) / 1000 },
+    }),
+    [club.color, seed, size]
+  );
   useFrame((_, dt) => {
     if (group.current) group.current.rotation.y += (dt * 0.3) / (club.ring + 1);
     if (spin.current) spin.current.rotation.y += dt * 0.25;
   });
 
   const pillW = textW + 1.5;
-  const size = isGas ? 1.9 : 1.5;
 
   return (
     <group ref={group} rotation={[0, club.angle, 0]}>
@@ -374,6 +439,19 @@ function Planet({
             />
           </mesh>
         </group>
+                  {type === 'ringed' && (
+            <mesh rotation={[-Math.PI / 2 + 0.35, 0, 0]}>
+              <ringGeometry args={[size * 1.35, size * 2.3, 128]} />
+              <shaderMaterial
+                uniforms={ringUniforms}
+                vertexShader={RING_VERT}
+                fragmentShader={RING_FRAG}
+                transparent
+                depthWrite={false}
+                side={THREE.DoubleSide}
+              />
+            </mesh>
+          )}
 
         {!isSelected &&(
 
@@ -385,6 +463,7 @@ function Planet({
             <circleGeometry args={[0.2, 24]} />
             <meshBasicMaterial color={club.color} depthWrite={false} />
           </mesh>
+          
           <Text
             position={[-pillW / 2 + 0.9, 0, 0.04]}
             anchorX="left"
